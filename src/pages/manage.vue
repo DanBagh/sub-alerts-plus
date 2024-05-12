@@ -269,3 +269,9 @@ onMounted(async () => {
 		<UploadForm @onMediaUpload="updateMediaData" />
 	</div>
 </template>
+
+<style scoped>
+body {
+	@apply bg-gray-100 dark:bg-gray-900 text-primary-500 dark:text-primary-400;
+}
+</style>

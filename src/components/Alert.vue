@@ -102,10 +102,10 @@ onMounted(slideIn);
 		<div class="relative w-full">
 			<!-- Video Overlay (Shine Effect) -->
 			<div
-				v-if="rarity"
+				v-if="props.rarity"
 				:class="[
 					'absolute left-0 top-0 z-10 w-full h-full shine opacity-20',
-					rarity ? 'bg-' + rarityData[rarity].color : '',
+					rarity ? 'bg-' + rarityData[props.rarity].color : '',
 				]"
 			/>
 
@@ -115,34 +115,37 @@ onMounted(slideIn);
 				:controls="false"
 				:loop="false"
 				:playsinline="true"
-				preload="true"
 				@ended="slideOut"
 			>
-				<source type="video/mp4" />
+				<source :src="`media/${props.alert}.mp4`" type="video/mp4" />
 			</video>
 		</div>
 
 		<!-- Description -->
 		<div class="flex flex-col justify-center items-center gap-y-3">
 			<!-- Rarity -->
-			<div v-if="rarity">
+			<div v-if="props.rarity">
 				<span
 					:class="[
 						'text-xl font-bold shine',
-						rarity ? 'text-' + rarityData[rarity].color : '',
+						props.rarity
+							? 'text-' + rarityData[props.rarity].color
+							: '',
 					]"
 				>
-					{{ rarityData[rarity].label }}
+					{{ rarityData[props.rarity].label }}
 				</span>
 			</div>
 
 			<!-- Twitch User -->
 			<div>
 				<!-- Twitch User Name -->
-				<span class="text-4xl">{{ display_name }}</span
+				<span class="text-4xl">{{ props.display_name }}</span
 				>&nbsp;
 				<!-- Alert Type -->
-				<span class="text-3xl">{{ subData[sub_type].label }}</span>
+				<span class="text-3xl">{{
+					subData[props.sub_type].label
+				}}</span>
 			</div>
 		</div>
 	</div>

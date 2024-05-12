@@ -1,5 +1,3 @@
-<script setup lang="ts"></script>
-
 <template>
-	<Alert />
+	<Alert :alert="'ahahaaa'" />
 </template>
