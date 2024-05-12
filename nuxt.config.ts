@@ -10,5 +10,9 @@ export default defineNuxtConfig({
 		},
 	],
 
-	modules: ["@nuxt/ui", "@hypernym/nuxt-anime"],
+	modules: ["@nuxt/ui", "@hypernym/nuxt-anime", "nuxt-file-storage"],
+
+	fileStorage: {
+		mount: "src/public/media",
+	},
 });
