@@ -39,7 +39,7 @@ let _rarity: TRarity =
 // options
 const right: Ref<boolean> = ref(true);
 const size: Ref<number> = ref(400);
-const duration: Ref<number> = ref(1000);
+const duration: Ref<number> = ref(500);
 
 // internal
 const show: Ref<boolean> = ref(false);
@@ -107,6 +107,9 @@ const slideOut = () => {
 		},
 	});
 };
+
+// slide in on load
+onMounted(slideIn);
 </script>
 
 <template>
@@ -136,7 +139,6 @@ const slideOut = () => {
 				:loop="false"
 				:playsinline="true"
 				preload="true"
-				@loadeddata="slideIn"
 				@ended="slideOut"
 				:width="size"
 			>
