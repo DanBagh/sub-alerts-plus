@@ -326,6 +326,7 @@ onMounted(() => {
 									currentAlert++;
 								}
 							"
+							@click.stop
 						/>
 					</template>
 				</UTable>
