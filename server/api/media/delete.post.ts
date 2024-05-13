@@ -2,9 +2,9 @@ import fs from "fs";
 
 export default defineEventHandler(async (event) => {
 	// get params
-	const { name } = await readBody<{ name: string }>(event);
+	const { name: fileName } = await readBody<{ name: string }>(event);
 
-	// get file locations
+	// get file location
 	const {
 		public: {
 			fileStorage: { mount },
@@ -17,10 +17,10 @@ export default defineEventHandler(async (event) => {
 	// attempt deletion
 	try {
 		// file exists
-		fs.statSync(`${mount}/${name}`);
+		fs.statSync(`${mount}/${fileName}`);
 
 		// delete file
-		fs.rmSync(`${mount}/${name}`);
+		fs.rmSync(`${mount}/${fileName}`);
 
 		// success
 		status = true;

@@ -1,7 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
 	devtools: { enabled: true },
-	srcDir: "src",
 
 	components: [
 		{
@@ -13,6 +12,6 @@ export default defineNuxtConfig({
 	modules: ["@nuxt/ui", "@hypernym/nuxt-anime", "nuxt-file-storage"],
 
 	fileStorage: {
-		mount: "src/public/media",
+		mount: "public/media",
 	},
 });

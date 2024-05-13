@@ -24,4 +24,4 @@ logs
 !.env.example
 
 # Media files
-src/public/media/*
+public/media/*
