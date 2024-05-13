@@ -1,4 +1,9 @@
 <script setup lang="ts">
+// set title
+useHead({
+	title: "Manage Alerts",
+});
+
 // Notifications
 const toast = useToast();
 
