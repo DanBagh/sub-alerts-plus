@@ -4,6 +4,11 @@ useHead({
 	title: "Manage Alerts",
 });
 
+// Get Mouse Position
+import { useMouse, useWindowScroll } from "@vueuse/core";
+const { x, y } = useMouse();
+const { y: windowY } = useWindowScroll();
+
 // Notifications
 const toast = useToast();
 
@@ -31,7 +36,10 @@ const sort = ref({
 });
 const currentAlert: Ref<number> = ref(0);
 const currentAlertName: Ref<string> = ref("");
-const addAlertFormOpen = ref(false);
+const addAlertFormOpen: Ref<boolean> = ref(false);
+const tableContextMenuOpen: Ref<boolean> = ref(false);
+const virtualElement = ref({ getBoundingClientRect: () => ({}) });
+const currentMediaMenuData: Ref<TMediaData | undefined> = ref();
 
 // Media Actions
 const mediaActions = (media: TMediaData) => [
@@ -87,6 +95,7 @@ const mediaActions = (media: TMediaData) => [
 				// refresh media data
 				updateMediaData();
 			},
+			hoverColor: "red",
 		},
 	],
 ];
@@ -136,7 +145,7 @@ const filteredMedia = computed(() => {
 });
 
 // Select row
-function select(row: TMediaData) {
+function selectMedia(row: TMediaData) {
 	// FIXME: Disabled due to overlapping clicks on row and action button
 	// const index = selected.value.findIndex(
 	// 	(media: TMediaData) => media.id === row.id
@@ -146,6 +155,25 @@ function select(row: TMediaData) {
 	// } else {
 	// 	selected.value.splice(index, 1);
 	// }
+}
+
+// Show row menu
+function showMediaMenu(row: TMediaData) {
+	// get screen position of menu
+	const top = unref(y) - unref(windowY);
+	const left = unref(x);
+	virtualElement.value.getBoundingClientRect = () => ({
+		width: 0,
+		height: 0,
+		top,
+		left,
+	});
+
+	// update current media menu data
+	currentMediaMenuData.value = row;
+
+	// show menu
+	tableContextMenuOpen.value = true;
 }
 
 // on mount
@@ -249,7 +277,7 @@ onMounted(() => {
 						},
 					]"
 					:rows="filteredMedia"
-					@select="select"
+					@select="showMediaMenu"
 				>
 					<!-- Select -->
 					<template #name-data="{ row }">
@@ -284,14 +312,6 @@ onMounted(() => {
 
 					<!-- Actions -->
 					<template #actions-data="{ row }">
-						<UDropdown :items="mediaActions(row)">
-							<UButton
-								color="gray"
-								variant="ghost"
-								icon="i-heroicons-ellipsis-horizontal-20-solid"
-							/>
-						</UDropdown>
-
 						<!-- Preview -->
 						<UButton
 							color="gray"
@@ -309,6 +329,54 @@ onMounted(() => {
 						/>
 					</template>
 				</UTable>
+
+				<!-- Context Menu for Row -->
+				<UContextMenu
+					v-model="tableContextMenuOpen"
+					:virtual-element="virtualElement"
+					:key="currentMediaMenuData"
+				>
+					<div class="w-full text-gray-500 dark:text-gray-400">
+						<!-- Lists -->
+						<ul
+							v-for="(list, index) in (mediaActions(currentMediaMenuData as TMediaData))"
+							class="w-full flex flex-col justify-start items-start"
+						>
+							<!-- Options -->
+							<li
+								v-for="(option, index) in list"
+								:class="[
+									'w-full py-2 bg-opacity-10',
+									`hover:bg-${
+										option.hoverColor
+											? option.hoverColor
+											: 'gray'
+									}-400 hover:dark:bg-${
+										option.hoverColor
+											? option.hoverColor
+											: 'gray'
+									}-800`,
+								]"
+							>
+								<button
+									class="w-full flex justify-start items-center gap-x-2 pl-2 pr-6"
+									@click="
+										() => {
+											// hide dropdown
+											tableContextMenuOpen = false;
+
+											// execute option
+											option.click();
+										}
+									"
+								>
+									<UIcon :name="option.icon" />
+									<span>{{ option.label }}</span>
+								</button>
+							</li>
+						</ul>
+					</div>
+				</UContextMenu>
 			</div>
 		</div>
 
