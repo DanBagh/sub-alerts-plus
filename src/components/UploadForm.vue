@@ -34,7 +34,6 @@ const clearInputs = () => {
 	// set all input values to an empty string
 	name.value = file.value = "";
 };
-const getFile = () => {};
 const submit = async () => {
 	// disable inputs
 	disabled.value = true;
@@ -167,7 +166,6 @@ const submit = async () => {
 					accept="video/mp4,video/x-m4v,video/*"
 					icon="i-heroicons-film"
 					:disabled="disabled"
-					@change="getFile"
 					@input="handleFileInput"
 				/>
 			</InputGroup>
