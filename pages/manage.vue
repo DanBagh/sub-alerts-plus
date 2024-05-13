@@ -31,6 +31,7 @@ const sort = ref({
 });
 const currentAlert: Ref<number> = ref(0);
 const currentAlertName: Ref<string> = ref("");
+const addAlertFormOpen = ref(false);
 
 // Media Actions
 const mediaActions = (media: TMediaData) => [
@@ -43,7 +44,7 @@ const mediaActions = (media: TMediaData) => [
 		{
 			label: media.archived ? "Unarchive" : "Archive",
 			icon: media.archived
-				? "i-heroicons-arrow-uturn-up-16-solid"
+				? "i-heroicons-arrow-uturn-up-20-solid"
 				: "i-heroicons-archive-box-20-solid",
 			click: () => {
 				// toggle archived state
@@ -61,7 +62,7 @@ const mediaActions = (media: TMediaData) => [
 					color?: string;
 				} = {
 					title: `Failed to delete "${media.name}".`,
-					icon: "i-heroicons-x-circle-16-solid",
+					icon: "i-heroicons-x-circle-20-solid",
 					color: "red",
 				};
 
@@ -77,7 +78,7 @@ const mediaActions = (media: TMediaData) => [
 				if (success)
 					notification = {
 						title: `Deleted "${media.name}" successfully.`,
-						icon: "i-heroicons-check-circle-16-solid",
+						icon: "i-heroicons-check-circle-20-solid",
 					};
 
 				// send notification
@@ -188,14 +189,28 @@ onMounted(() => {
 					</template>
 				</UInput>
 
-				<!-- Refresh -->
-				<UButton
-					v-if="!loading"
-					icon="i-heroicons-arrow-path-16-solid"
-					color="gray"
-					variant="ghost"
-					@click="updateMediaData"
-				/>
+				<!-- Buttons -->
+				<div class="flex gap-x-2 justify-end items-center">
+					<!-- Refresh -->
+					<UButton
+						v-if="!loading"
+						icon="i-heroicons-arrow-path-20-solid"
+						color="gray"
+						variant="ghost"
+						@click="updateMediaData"
+					/>
+
+					<!-- Add New Alert -->
+					<UButton
+						v-if="!loading"
+						icon="i-heroicons-plus-circle-20-solid"
+						size="xl"
+						variant="link"
+						square
+						:padded="false"
+						@click="addAlertFormOpen = true"
+					/>
+				</div>
 			</div>
 
 			<!-- Alert Data -->
@@ -281,7 +296,7 @@ onMounted(() => {
 						<UButton
 							color="gray"
 							variant="ghost"
-							icon="i-heroicons-eye-16-solid"
+							icon="i-heroicons-eye-20-solid"
 							@click="
 								() => {
 									// set alert info
@@ -298,8 +313,23 @@ onMounted(() => {
 		</div>
 
 		<!-- Add New Alert -->
-		<!-- TODO:Make the New Alert form a slideover -->
-		<UploadForm @onMediaUpload="updateMediaData" />
+		<USlideover v-model="addAlertFormOpen">
+			<!-- Outer Container -->
+			<div class="p-4 flex-1">
+				<!-- Header -->
+				<div class="w-full flex justify-end items-center">
+					<UButton
+						color="gray"
+						variant="ghost"
+						icon="i-heroicons-x-mark-20-solid"
+						@click="addAlertFormOpen = false"
+					/>
+				</div>
+
+				<!-- Form -->
+				<UploadForm @onMediaUpload="updateMediaData" />
+			</div>
+		</USlideover>
 
 		<!-- Preview Alerts -->
 		<Alert

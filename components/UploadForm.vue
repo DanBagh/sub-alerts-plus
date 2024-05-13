@@ -57,7 +57,7 @@ const submit = async () => {
 		// notification
 		toast.add({
 			title: "Please select a file to upload.",
-			icon: "i-heroicons-x-circle-16-solid",
+			icon: "i-heroicons-x-circle-20-solid",
 			color: "red",
 		});
 
@@ -73,7 +73,7 @@ const submit = async () => {
 		// notification
 		toast.add({
 			title: "Name must not be empty.",
-			icon: "i-heroicons-x-circle-16-solid",
+			icon: "i-heroicons-x-circle-20-solid",
 			color: "red",
 		});
 
@@ -104,7 +104,7 @@ const submit = async () => {
 		color?: string;
 	} = {
 		title: `Failed to upload "${meta.name}".`,
-		icon: "i-heroicons-x-circle-16-solid",
+		icon: "i-heroicons-x-circle-20-solid",
 		color: "red",
 	};
 
@@ -112,7 +112,7 @@ const submit = async () => {
 	if (!fileName) return;
 	notification = {
 		title: `Uploaded "${fileName}" successfully.`,
-		icon: "i-heroicons-check-circle-16-solid",
+		icon: "i-heroicons-check-circle-20-solid",
 	};
 
 	// send notification
@@ -128,7 +128,7 @@ const submit = async () => {
 
 <template>
 	<!-- Add New Alert -->
-	<div class="flex flex-col gap-y-14 min-w-80 m-10">
+	<div class="background flex flex-col gap-y-14 min-w-80 m-10">
 		<!-- Title -->
 		<h1 class="text-4xl font-bold">New Alert</h1>
 
