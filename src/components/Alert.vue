@@ -2,20 +2,39 @@
 // anime.js library
 const { $anime } = useNuxtApp();
 
+type TRarity = "rare" | "super_rare" | "ultra_rare" | null;
+
 // props
 const props = withDefaults(
 	defineProps<{
 		display_name?: string;
 		sub_type?: "sub" | "prime_sub";
-		rarity?: "rare" | "super_rare" | "ultra_rare" | null;
+		rarity?: TRarity;
 		alert?: string;
 	}>(),
 	{
 		display_name: "JustinFan",
 		sub_type: "sub",
-		rarity: "ultra_rare",
 	}
 );
+
+// emits
+const emit = defineEmits<{
+	onAlertEnd: [];
+}>();
+
+// randomly select rarity if none provided
+let _rarity: TRarity =
+	// no rarity provided
+	props.rarity == undefined && process.client
+		? (["rare", "super_rare", "ultra_rare", null][
+				Math.floor(Math.random() * 4)
+		  ] as TRarity)
+		: // keep provided rarity
+		props.rarity
+		? props.rarity
+		: // fallback to null
+		  null;
 
 // options
 const right: Ref<boolean> = ref(true);
@@ -54,10 +73,11 @@ const slideIn = () => {
 	// begin outside
 	$anime({
 		targets: ".slider",
-		translateX: right.value ? size.value : -size.value,
+		translateX: right.value ? size.value * 1.2 : -(size.value * 1.2),
 		duration: 0,
-		easing: "easeInOutExpo",
+		easing: "linear",
 		complete: () => {
+			// show alert
 			show.value = true;
 		},
 	});
@@ -67,7 +87,7 @@ const slideIn = () => {
 		targets: ".slider",
 		translateX: 0,
 		duration: duration.value,
-		easing: "easeInOutExpo",
+		easing: "easeInOutQuart",
 	});
 };
 
@@ -75,37 +95,37 @@ const slideIn = () => {
 const slideOut = () => {
 	$anime({
 		targets: ".slider",
-		translateX: right.value ? size.value : -size.value,
+		translateX: right.value ? size.value * 1.2 : -(size.value * 1.2),
 		duration: duration.value,
-		easing: "easeInOutExpo",
+		easing: "easeInOutQuart",
 		complete: () => {
+			// hide alert
 			show.value = false;
+
+			// emit alert end event
+			emit("onAlertEnd");
 		},
 	});
 };
-
-// slide in on page mount
-onMounted(slideIn);
 </script>
 
 <template>
 	<!-- Outer Container -->
 	<div
 		:class="[
-			'w-[' + size + 'px]',
-			'slider absolute flex flex-col justify-center items-center gap-y-2 z-0',
+			'slider absolute flex flex-col justify-center items-center gap-y-2 z-0 p-10',
 			right ? 'right-0' : 'left-0',
 			show ? '' : 'hidden',
 		]"
 	>
 		<!-- Inner Container -->
-		<div class="relative w-full">
+		<div :class="['w-[' + size + 'px]', 'relative w-full']">
 			<!-- Video Overlay (Shine Effect) -->
 			<div
-				v-if="props.rarity"
+				v-if="_rarity"
 				:class="[
-					'absolute left-0 top-0 z-10 w-full h-full shine opacity-20',
-					rarity ? 'bg-' + rarityData[props.rarity].color : '',
+					'absolute left-0 top-0 z-10 w-full h-full shine opacity-50',
+					_rarity ? 'bg-' + rarityData[_rarity].color : '',
 				]"
 			/>
 
@@ -115,7 +135,10 @@ onMounted(slideIn);
 				:controls="false"
 				:loop="false"
 				:playsinline="true"
+				preload="true"
+				@loadeddata="slideIn"
 				@ended="slideOut"
+				:width="size"
 			>
 				<source :src="`media/${props.alert}.mp4`" type="video/mp4" />
 			</video>
@@ -124,28 +147,28 @@ onMounted(slideIn);
 		<!-- Description -->
 		<div class="flex flex-col justify-center items-center gap-y-3">
 			<!-- Rarity -->
-			<div v-if="props.rarity">
+			<div v-if="_rarity">
 				<span
 					:class="[
 						'text-xl font-bold shine',
-						props.rarity
-							? 'text-' + rarityData[props.rarity].color
-							: '',
+						_rarity ? 'text-' + rarityData[_rarity].color : '',
 					]"
 				>
-					{{ rarityData[props.rarity].label }}
+					{{ rarityData[_rarity].label }}
 				</span>
 			</div>
 
 			<!-- Twitch User -->
 			<div>
 				<!-- Twitch User Name -->
-				<span class="text-4xl">{{ props.display_name }}</span
-				>&nbsp;
+				<p class="text-4xl inline-block">
+					{{ props.display_name }}
+				</p>
+				&nbsp;
 				<!-- Alert Type -->
-				<span class="text-3xl">{{
-					subData[props.sub_type].label
-				}}</span>
+				<p class="text-3xl inline-block">
+					{{ subData[props.sub_type].label }}
+				</p>
 			</div>
 		</div>
 	</div>

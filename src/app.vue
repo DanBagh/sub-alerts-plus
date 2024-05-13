@@ -14,4 +14,8 @@
 /* * {
 	@apply outline outline-1 outline-red-500;
 } */
+
+body {
+	@apply overflow-hidden;
+}
 </style>

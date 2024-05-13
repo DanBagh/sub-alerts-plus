@@ -20,6 +20,8 @@ const sort = ref({
 	column: "name",
 	direction: "asc",
 });
+const currentAlert: Ref<number> = ref(0);
+const currentAlertName: Ref<string> = ref("");
 
 // Media Actions
 const mediaActions = (media: TMediaData) => [
@@ -128,6 +130,9 @@ function formatBytes(bytes: number, decimals = 2) {
 
 // on mount
 onMounted(async () => {
+	// reset current alert
+	currentAlert.value = 0;
+
 	// client only
 	if (process.server) return;
 
@@ -137,6 +142,7 @@ onMounted(async () => {
 </script>
 
 <template>
+	<!-- Outer Container -->
 	<div class="w-full h-full flex justify-center items-center">
 		<!-- Manage Existing Alerts -->
 		<div class="w-full h-full flex flex-col gap-y-4">
@@ -253,11 +259,19 @@ onMounted(async () => {
 						</UDropdown>
 
 						<!-- Preview -->
-						<!-- TODO: Implement Alert preview -->
 						<UButton
 							color="gray"
 							variant="ghost"
 							icon="i-heroicons-eye-16-solid"
+							@click="
+								() => {
+									// set alert info
+									currentAlertName = row.name;
+
+									// update alert
+									currentAlert++;
+								}
+							"
 						/>
 					</template>
 				</UTable>
@@ -267,6 +281,13 @@ onMounted(async () => {
 		<!-- Add New Alert -->
 		<!-- TODO:Make the New Alert form a slideover -->
 		<UploadForm @onMediaUpload="updateMediaData" />
+
+		<!-- Preview Alerts -->
+		<Alert
+			v-if="currentAlert > 0"
+			:alert="currentAlertName"
+			:key="currentAlert"
+		/>
 	</div>
 </template>
 
