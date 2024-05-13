@@ -1,4 +1,8 @@
 <script setup lang="ts">
+// Notifications
+const toast = useToast();
+
+// Media Data Type
 type TMediaData = {
 	id: number;
 	name: string;
@@ -44,6 +48,39 @@ const mediaActions = (media: TMediaData) => [
 		{
 			label: "Delete",
 			icon: "i-heroicons-trash-20-solid",
+			click: async () => {
+				// init notification message
+				let notification: {
+					title: string;
+					icon: string;
+					color?: string;
+				} = {
+					title: `Failed to delete "${media.name}".`,
+					icon: "i-heroicons-x-circle-16-solid",
+					color: "red",
+				};
+
+				// delete file
+				let success = await $fetch("/api/media/delete", {
+					method: "POST",
+					body: {
+						name: media.name + media.extension,
+					},
+				});
+
+				// file successfully deleted
+				if (success)
+					notification = {
+						title: `Deleted "${media.name}" successfully.`,
+						icon: "i-heroicons-check-circle-16-solid",
+					};
+
+				// send notification
+				toast.add(notification as Partial<Notification>);
+
+				// refresh media data
+				updateMediaData();
+			},
 		},
 	],
 ];
@@ -54,7 +91,7 @@ const updateMediaData = async () => {
 	loading.value = true;
 
 	// get list of file names
-	const data = await $fetch("/api/media-list", {
+	const data = await $fetch("/api/media", {
 		method: "GET",
 	});
 
@@ -129,7 +166,7 @@ function formatBytes(bytes: number, decimals = 2) {
 }
 
 // on mount
-onMounted(async () => {
+onMounted(() => {
 	// reset current alert
 	currentAlert.value = 0;
 
@@ -137,7 +174,7 @@ onMounted(async () => {
 	if (process.server) return;
 
 	// get media data
-	await updateMediaData();
+	updateMediaData();
 });
 </script>
 

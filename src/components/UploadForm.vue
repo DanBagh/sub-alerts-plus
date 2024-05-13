@@ -90,7 +90,7 @@ const submit = async () => {
 	}
 
 	// upload
-	const fileName = await $fetch("/api/media-list", {
+	const fileName = await $fetch("/api/media/add", {
 		method: "POST",
 		body: {
 			files: meta.file,
