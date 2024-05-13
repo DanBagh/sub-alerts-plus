@@ -143,7 +143,7 @@ onMounted(async () => {
 
 <template>
 	<!-- Outer Container -->
-	<div class="w-full h-full flex justify-center items-center">
+	<div class="background w-full h-full flex justify-center items-center">
 		<!-- Manage Existing Alerts -->
 		<div class="w-full h-full flex flex-col gap-y-4">
 			<!-- Header -->
@@ -290,9 +290,3 @@ onMounted(async () => {
 		/>
 	</div>
 </template>
-
-<style scoped>
-body {
-	@apply bg-gray-100 dark:bg-gray-900 text-primary-500 dark:text-primary-400;
-}
-</style>

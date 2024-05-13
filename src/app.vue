@@ -18,4 +18,8 @@
 body {
 	@apply overflow-hidden;
 }
+
+.background {
+	@apply bg-gray-100 dark:bg-gray-900 text-primary-500 dark:text-primary-400;
+}
 </style>

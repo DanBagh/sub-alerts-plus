@@ -159,7 +159,7 @@ const slideOut = () => {
 			</div>
 
 			<!-- Twitch User -->
-			<div>
+			<div class="text-white">
 				<!-- Twitch User Name -->
 				<p class="text-4xl inline-block">
 					{{ props.display_name }}
