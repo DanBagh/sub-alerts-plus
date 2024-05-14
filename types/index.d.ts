@@ -8,6 +8,7 @@ declare global {
 		extension: string;
 		size: number;
 		archived: boolean;
+		volume: number;
 	};
 
 	interface IFile {

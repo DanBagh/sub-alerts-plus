@@ -34,12 +34,27 @@ export default defineEventHandler(async (event) => {
 
 			// update entry
 			newMediaData.push({
+				// regenerate data
 				name:
 					fileName.substring(0, fileName.lastIndexOf(".")) ||
 					fileName,
 				extension: path.extname(fileName),
 				size: fs.statSync(`${mount}/${fileName}`).size,
-				archived: originalData != null ? originalData.archived : false,
+
+				// persist existing data
+				archived:
+					originalData != null && originalData.archived != null
+						? originalData.archived
+						: // default value
+						  false,
+				volume:
+					originalData != null && originalData.volume
+						? // clamp volume between 0 and 1
+						  originalData.volume >= 0 && originalData.volume <= 1
+							? originalData.volume
+							: Math.max(0, Math.min(originalData.volume, 1))
+						: // default value
+						  1,
 			});
 		}
 

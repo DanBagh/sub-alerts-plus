@@ -28,7 +28,7 @@ const alertTableSortOptions = ref({
 const alertTableLoading = ref(true);
 const alertTableSelectedRows: Ref<TMediaData[]> = ref([]);
 const alertPreviewCount: Ref<number> = ref(0);
-const alertPreviewName: Ref<string> = ref("");
+const alertPreviewData: Ref<TMediaData | undefined> = ref();
 const clickMenuOpen: Ref<boolean> = ref(false);
 const clickMenuPosition = ref({ getBoundingClientRect: () => ({}) });
 const clickMenuCurrentData: Ref<TMediaData | undefined> = ref();
@@ -125,6 +125,38 @@ const updateMediaData = async () => {
 
 	// done loading
 	alertTableLoading.value = false;
+};
+
+// update volume
+const updateVolume = async (volume: number, media: TMediaData) => {
+	// loading
+	alertTableLoading.value = true;
+
+	// update file
+	let success = await $fetch("/api/media/update", {
+		method: "POST",
+		query: {
+			name: media.name,
+		},
+		body: {
+			volume,
+		},
+	});
+
+	// done loading
+	alertTableLoading.value = false;
+
+	// successfully updated
+	if (success)
+		// refresh media data
+		media.volume = volume;
+	// error notification
+	else
+		toast.add({
+			title: `Failed to update "${media.name}".`,
+			icon: "i-heroicons-x-circle-20-solid",
+			color: "red",
+		});
 };
 
 // filter visible table rows using search input
@@ -264,6 +296,11 @@ onMounted(() => {
 						sortable: true,
 					},
 					{
+						key: 'volume',
+						label: 'Volume',
+						sortable: true,
+					},
+					{
 						key: 'archived',
 						label: 'Enabled',
 						sortable: true,
@@ -304,6 +341,19 @@ onMounted(() => {
 					{{ formatBytes(row.size) }}
 				</template>
 
+				<!-- Volume -->
+				<template #volume-data="{ row }">
+					<VolumeInput
+						:volume="row.volume"
+						:key="row.volume"
+						@onInput="
+							(input) => {
+								updateVolume(input, row);
+							}
+						"
+					/>
+				</template>
+
 				<!-- Enabled -->
 				<template #archived-data="{ row }">
 					<UIcon
@@ -328,8 +378,8 @@ onMounted(() => {
 						icon="i-heroicons-eye-20-solid"
 						@click="
 							() => {
-								// set alert info
-								alertPreviewName = row.name;
+								// store alert data
+								alertPreviewData = row;
 
 								// open alert slider
 								previewAlertSliderRef.visible = true;
@@ -370,7 +420,8 @@ onMounted(() => {
 	>
 		<Alert
 			v-if="alertPreviewCount > 0"
-			:alert="alertPreviewName"
+			:alert="alertPreviewData?.name"
+			:volume="alertPreviewData?.volume"
 			:key="alertPreviewCount"
 			@onAlertEnd="previewAlertSliderRef.visible = false"
 		/>

@@ -6,9 +6,10 @@ import { JSONFilePreset } from "lowdb/node";
 export default defineEventHandler(async (event) => {
 	try {
 		// get params
-		const { files, name } = await readBody<{ files: IFile[]; name: string }>(
-			event
-		);
+		const { files, name } = await readBody<{
+			files: IFile[];
+			name: string;
+		}>(event);
 
 		// get file location
 		const {
@@ -38,6 +39,7 @@ export default defineEventHandler(async (event) => {
 			extension: path.extname(fileName),
 			size: fs.statSync(`${mount}/${fileName}`).size,
 			archived: false,
+			volume: 1,
 		};
 
 		// add to database

@@ -9,10 +9,12 @@ const props = withDefaults(
 		sub_type?: "sub" | "prime_sub";
 		rarity?: TRarity;
 		alert?: string;
+		volume?: number;
 	}>(),
 	{
 		display_name: "JustinFan",
 		sub_type: "sub",
+		volume: 1,
 	}
 );
 
@@ -139,6 +141,7 @@ onMounted(slideIn);
 				preload="true"
 				@ended="slideOut"
 				:width="size"
+				:volume="props.volume"
 			>
 				<source :src="`media/${props.alert}.mp4`" type="video/mp4" />
 			</video>
