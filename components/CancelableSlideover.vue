@@ -1,4 +1,16 @@
 <script setup lang="ts">
+// props
+const props = withDefaults(
+	defineProps<{
+		overlay?: boolean;
+		transition?: boolean;
+	}>(),
+	{
+		overlay: true,
+		transition: true,
+	}
+);
+
 // state
 const visible: Ref<boolean> = ref(false);
 
@@ -9,12 +21,16 @@ defineExpose({
 </script>
 
 <template>
-	<USlideover v-model="visible">
+	<USlideover
+		v-model="visible"
+		:overlay="props.overlay"
+		:transition="props.transition"
+	>
 		<!-- Wrapper -->
 		<div class="p-4 flex-1">
 			<!-- Header -->
 			<div class="w-full flex justify-end items-center">
-                <!-- Exit Button -->
+				<!-- Exit Button -->
 				<UButton
 					color="gray"
 					variant="ghost"

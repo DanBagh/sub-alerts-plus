@@ -24,6 +24,7 @@ const toast = useToast();
 // references
 const alertTableSearchInputRef = ref("");
 const addAlertFormRef = ref();
+const previewAlertSliderRef = ref();
 
 // media data (fetched from api)
 const mediaData: Ref<TMediaData[]> = ref([]);
@@ -324,6 +325,9 @@ onMounted(() => {
 								// set alert info
 								alertPreviewName = row.name;
 
+								// open alert slider
+								previewAlertSliderRef.visible = true;
+
 								// update alert
 								alertPreviewCount++;
 							}
@@ -353,9 +357,16 @@ onMounted(() => {
 	</CancelableSlideover>
 
 	<!-- Preview Alerts -->
-	<Alert
-		v-if="alertPreviewCount > 0"
-		:alert="alertPreviewName"
-		:key="alertPreviewCount"
-	/>
+	<CancelableSlideover
+		ref="previewAlertSliderRef"
+		:overlay="false"
+		:transition="false"
+	>
+		<Alert
+			v-if="alertPreviewCount > 0"
+			:alert="alertPreviewName"
+			:key="alertPreviewCount"
+			@onAlertEnd="previewAlertSliderRef.visible = false"
+		/>
+	</CancelableSlideover>
 </template>
