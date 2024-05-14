@@ -4,8 +4,9 @@ export default defineNuxtConfig({
 
 	components: [
 		{
-			path: "~/components", // gets nested components
+			path: "components", // gets nested components
 			pathPrefix: false,
+			extensions: [".vue"],
 		},
 	],
 

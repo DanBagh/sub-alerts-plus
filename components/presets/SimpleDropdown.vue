@@ -1,20 +1,12 @@
 <script setup lang="ts">
 // props
 const props = defineProps<{
-	items: (
-		| {
-				label: string;
-				icon: string;
-				click: () => void;
-				hoverColor?: undefined;
-		  }
-		| {
-				label: string;
-				icon: string;
-				click: () => Promise<void>;
-				hoverColor: string;
-		  }
-	)[][];
+	items: {
+		label: string;
+		icon: string;
+		click: () => Promise<void>;
+		hoverColor?: string;
+	}[][];
 }>();
 
 // emits
@@ -28,16 +20,18 @@ const emit = defineEmits(["onItemClicked"]);
 			v-for="list in props.items"
 			class="w-full flex flex-col justify-start items-start"
 		>
-			<!-- Options -->
+			<!-- Items -->
 			<li
-				v-for="option in list"
+				v-for="item in list"
 				:class="[
 					'w-full py-2 bg-opacity-10',
-					`hover:bg-${
-						option.hoverColor ? option.hoverColor : 'gray'
-					}-400 hover:dark:bg-${
-						option.hoverColor ? option.hoverColor : 'gray'
-					}-800`,
+					item.hoverColor
+						? 'hover:bg-' +
+						  item.hoverColor +
+						  '-400 hover:dark:bg-' +
+						  item.hoverColor +
+						  '-800'
+						: 'hover:bg-gray-400 hover:dark:bg-gray-800',
 				]"
 			>
 				<button
@@ -47,13 +41,13 @@ const emit = defineEmits(["onItemClicked"]);
 							// click event
 							emit('onItemClicked');
 
-							// execute option
-							option.click();
+							// execute item click callback
+							item.click();
 						}
 					"
 				>
-					<UIcon :name="option.icon" />
-					<span>{{ option.label }}</span>
+					<UIcon :name="item.icon" />
+					<span>{{ item.label }}</span>
 				</button>
 			</li>
 		</ul>
