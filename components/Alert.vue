@@ -113,7 +113,7 @@ onMounted(slideIn);
 </script>
 
 <template>
-	<!-- Outer Container -->
+	<!-- Sliding Wrapper -->
 	<div
 		:class="[
 			'slider absolute flex flex-col justify-center items-center gap-y-2 z-0 p-10',
@@ -121,7 +121,7 @@ onMounted(slideIn);
 			show ? '' : 'hidden',
 		]"
 	>
-		<!-- Inner Container -->
+		<!-- Content -->
 		<div :class="['w-[' + size + 'px]', 'relative w-full']">
 			<!-- Video Overlay (Shine Effect) -->
 			<div

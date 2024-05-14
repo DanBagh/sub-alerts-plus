@@ -9,7 +9,9 @@
         "Slideover",
         "tailwindcss",
         "unocss",
+        "unref",
         "uturn",
+        "vueuse",
         "windicss"
     ]
 }
