@@ -25,3 +25,6 @@ logs
 
 # Media files
 public/media/*
+
+# Database file
+db.json

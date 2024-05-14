@@ -2,8 +2,6 @@
 // anime.js library
 const { $anime } = useNuxtApp();
 
-type TRarity = "rare" | "super_rare" | "ultra_rare" | null;
-
 // props
 const props = withDefaults(
 	defineProps<{

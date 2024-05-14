@@ -1,31 +1,53 @@
 import fs from "fs";
 import path from "path";
+import { JSONFilePreset } from "lowdb/node";
 
 export default defineEventHandler(async (event) => {
-	// get file location
-	const {
-		public: {
-			fileStorage: { mount },
-		},
-	} = useRuntimeConfig(event);
-
 	// get media list
 	try {
+		// get file location
+		const {
+			public: {
+				fileStorage: { mount },
+			},
+		} = useRuntimeConfig(event);
+
+		// get database
+		const db = await JSONFilePreset("db.json", {
+			media: [],
+		} as { media: TMediaData[] });
+
 		// get list of files in public/media directory
 		let mediaList = fs.readdirSync(mount);
 
-		// remove file extension
-		let mediaData = mediaList.map((fileName) => {
-			return {
+		// init new media data
+		let newMediaData: TMediaData[] = [];
+
+		// get file data
+		for (const fileName of mediaList) {
+			// find original file data in db
+			let originalData = db.data.media.find(
+				(media) =>
+					media.name ===
+					fileName.substring(0, fileName.lastIndexOf("."))
+			);
+
+			// update entry
+			newMediaData.push({
 				name:
 					fileName.substring(0, fileName.lastIndexOf(".")) ||
 					fileName,
 				extension: path.extname(fileName),
 				size: fs.statSync(`${mount}/${fileName}`).size,
-			};
-		});
+				archived: originalData != null ? originalData.archived : false,
+			});
+		}
+
+		// update media data
+		db.data.media = newMediaData;
+		await db.write();
 
 		// return data
-		return mediaData as { name: string; extension: string; size: number }[];
+		return newMediaData as TMediaData[];
 	} catch (err) {}
 });

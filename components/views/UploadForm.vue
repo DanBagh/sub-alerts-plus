@@ -89,7 +89,7 @@ const submit = async () => {
 	}
 
 	// upload
-	const fileName = await $fetch("/api/media/add", {
+	const mediaData = await $fetch("/api/media/add", {
 		method: "POST",
 		body: {
 			files: meta.file,
@@ -109,9 +109,9 @@ const submit = async () => {
 	};
 
 	// file successfully uploaded
-	if (!fileName) return;
+	if (!mediaData) return;
 	notification = {
-		title: `Uploaded "${fileName}" successfully.`,
+		title: `Uploaded "${mediaData.name}" successfully.`,
 		icon: "i-heroicons-check-circle-20-solid",
 	};
 
@@ -184,21 +184,5 @@ const submit = async () => {
 			<!-- Add Button -->
 			<UButton @click="submit" label="Add" :loading="disabled" />
 		</div>
-
-		<!-- <p>{{ approveUpload }}</p> -->
-
-		<!-- Uploaded -->
-		<!-- <div class="grid m-4 gap-4">
-				<video
-					v-for="link in fileLinks"
-					:key="link"
-					:autoplay="true"
-					:controls="false"
-					:loop="false"
-					:playsinline="true"
-				>
-					<source :src="`/media/${link}`" type="video/mp4" />
-				</video>
-			</div> -->
 	</div>
 </template>

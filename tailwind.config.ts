@@ -1,6 +1,15 @@
-/** @type {import('tailwindcss').Config} */
+import type { Config } from "tailwindcss";
 
-export default {
+export default <Partial<Config>>{
+	content: [
+		"components/**/*.{vue,js,ts}",
+		"layouts/**/*.vue",
+		"pages/**/*.vue",
+		"utils/**/*.{js,ts}",
+		"app.{js,ts,vue}",
+		"app.config.{js,ts}",
+	],
+
 	theme: {
 		screens: {
 			xs: "0px",

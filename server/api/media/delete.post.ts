@@ -1,30 +1,36 @@
 import fs from "fs";
+import { JSONFilePreset } from "lowdb/node";
 
 export default defineEventHandler(async (event) => {
-	// get params
-	const { name: fileName } = await readBody<{ name: string }>(event);
-
-	// get file location
-	const {
-		public: {
-			fileStorage: { mount },
-		},
-	} = useRuntimeConfig(event);
-
-	// status of deletion
-	let status = false;
-
-	// attempt deletion
 	try {
+		// get params
+		const { name: fileName } = await readBody<{ name: string }>(event);
+
+		// get file location
+		const {
+			public: {
+				fileStorage: { mount },
+			},
+		} = useRuntimeConfig(event);
+
 		// file exists
 		fs.statSync(`${mount}/${fileName}`);
 
 		// delete file
 		fs.rmSync(`${mount}/${fileName}`);
 
-		// success
-		status = true;
-	} catch (err) {}
+		// get database
+		const db = await JSONFilePreset("db.json", {
+			media: [],
+		} as { media: TMediaData[] });
 
-	return status;
+		// remove media from db
+		db.data.media = db.data.media.filter((media) => {
+			return media.name !== fileName;
+		});
+		await db.write();
+
+		// success
+		return true;
+	} catch (err) {}
 });

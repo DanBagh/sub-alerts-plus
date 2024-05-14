@@ -1,13 +1,4 @@
 <script setup lang="ts">
-// types
-type TMediaData = {
-	id: number;
-	name: string;
-	extension: string;
-	size: number;
-	archived: boolean;
-};
-
 // set title
 useHead({
 	title: "Manage Alerts",
@@ -46,18 +37,39 @@ const clickMenuCurrentData: Ref<TMediaData | undefined> = ref();
 const clickMenuItems = (media: TMediaData) => [
 	[
 		{
-			label: "Edit",
-			icon: "i-heroicons-pencil-square-20-solid",
-			click: () => console.log("Edit", media.id),
-		},
-		{
 			label: media.archived ? "Unarchive" : "Archive",
 			icon: media.archived
 				? "i-heroicons-arrow-uturn-up-20-solid"
 				: "i-heroicons-archive-box-20-solid",
-			click: () => {
-				// toggle archived state
-				media.archived = !media.archived;
+			click: async () => {
+				// loading
+				alertTableLoading.value = true;
+
+				// update file
+				let success = await $fetch("/api/media/update", {
+					method: "POST",
+					query: {
+						name: media.name,
+					},
+					body: {
+						archived: !media.archived,
+					},
+				});
+
+				// successfully updated
+				if (success)
+					// toggle archived state in local media list state
+					media.archived = !media.archived;
+				// error notification
+				else
+					toast.add({
+						title: `Failed to update "${media.name}".`,
+						icon: "i-heroicons-x-circle-20-solid",
+						color: "red",
+					});
+
+				// done loading
+				alertTableLoading.value = false;
 			},
 		},
 		{
@@ -107,23 +119,8 @@ const updateMediaData = async () => {
 	alertTableLoading.value = true;
 
 	// get list of file names
-	const data = await $fetch("/api/media", {
+	mediaData.value = await $fetch("/api/media", {
 		method: "GET",
-	});
-
-	// no files found
-	if (!data) return;
-
-	// create row for each file
-	mediaData.value = data.map((media, index) => {
-		// format data
-		return {
-			id: index + 1,
-			archived: false,
-			name: media.name,
-			extension: media.extension,
-			size: media.size,
-		};
 	});
 
 	// done loading
@@ -248,10 +245,9 @@ onMounted(() => {
 				:loading="alertTableLoading"
 				:sort="alertTableSortOptions"
 				:columns="[
-					// TODO: Implement thumbnails for each row
-					// {
-					// 	key: 'preview',
-					// },
+					{
+						key: 'thumbnail',
+					},
 					{
 						key: 'name',
 						label: 'Name',
@@ -291,6 +287,16 @@ onMounted(() => {
 					>
 						{{ row.name }}
 					</span>
+				</template>
+
+				<!-- Thumbnail -->
+				<template #thumbnail-data="{ row }">
+					<video class="w-12 max-h-12" :key="row.name">
+						<source
+							:src="`media/${row.name}.mp4`"
+							type="video/mp4"
+						/>
+					</video>
 				</template>
 
 				<!-- Size -->
