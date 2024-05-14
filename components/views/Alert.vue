@@ -7,7 +7,7 @@ const props = withDefaults(
 	defineProps<{
 		display_name?: string;
 		sub_type?: "sub" | "prime_sub";
-		rarity?: TRarity;
+		variant?: TVariant;
 		alert?: string;
 		volume?: number;
 	}>(),
@@ -23,18 +23,18 @@ const emit = defineEmits<{
 	onAlertEnd: [];
 }>();
 
-// randomly select rarity if none provided
-let _rarity: TRarity =
-	// no rarity provided
-	props.rarity == undefined && process.client
-		? (["rare", "super_rare", "ultra_rare", null][
-				Math.floor(Math.random() * 4)
-		  ] as TRarity)
-		: // keep provided rarity
-		props.rarity
-		? props.rarity
-		: // fallback to null
-		  null;
+// randomly select variant if none provided
+let _variant: TVariant | undefined = props.variant;
+if (_variant === undefined)
+	_variant = [
+		null,
+		"noir",
+		"reverse",
+		"holo",
+		"prismatic",
+		"fried",
+		"forbidden",
+	][Math.floor(Math.random() * 7)] as TVariant;
 
 // options
 const right: Ref<boolean> = ref(true);
@@ -53,18 +53,30 @@ const subData = {
 		label: "prime subbed.",
 	},
 };
-const rarityData = {
-	rare: {
-		color: "emerald-400",
-		label: "RARE",
+const variantData = {
+	noir: {
+		color: "zinc-500",
+		label: "NOIR",
 	},
-	super_rare: {
+	reverse: {
+		color: "white",
+		label: "REVERSE RARE",
+	},
+	holo: {
 		color: "yellow-400",
-		label: "SUPER RARE",
+		label: "HOLO RARE",
 	},
-	ultra_rare: {
-		color: "rose-500",
-		label: "ULTRA RARE",
+	prismatic: {
+		color: "blue-300",
+		label: "PRIMSATIC",
+	},
+	fried: {
+		color: "orange-500",
+		label: "FRIED",
+	},
+	forbidden: {
+		color: "black",
+		label: "FORBIDDEN",
 	},
 };
 
@@ -122,15 +134,16 @@ onMounted(slideIn);
 		]"
 	>
 		<!-- Content -->
-		<div :class="['w-[' + size + 'px]', 'relative w-full']">
-			<!-- Video Overlay (Shine Effect) -->
-			<div
-				v-if="_rarity"
-				:class="[
-					'absolute left-0 top-0 z-10 w-full h-full shine opacity-50',
-					_rarity ? 'bg-' + rarityData[_rarity].color : '',
-				]"
-			/>
+		<div
+			:class="[
+				'w-[' + size + 'px]',
+				'relative w-full',
+				// apply variant style
+				_variant != null ? _variant : '',
+			]"
+		>
+			<!-- Video Overlay -->
+			<div class="w-full h-full absolute left-0 top-0 z-10" />
 
 			<!-- Video -->
 			<video
@@ -149,15 +162,15 @@ onMounted(slideIn);
 
 		<!-- Description -->
 		<div class="flex flex-col justify-center items-center gap-y-3">
-			<!-- Rarity -->
-			<div v-if="_rarity">
+			<!-- Variant -->
+			<div v-if="_variant">
 				<span
 					:class="[
 						'text-xl font-bold shine',
-						_rarity ? 'text-' + rarityData[_rarity].color : '',
+						_variant ? 'text-' + variantData[_variant].color : '',
 					]"
 				>
-					{{ rarityData[_rarity].label }}
+					{{ variantData[_variant].label }}
 				</span>
 			</div>
 
@@ -178,6 +191,17 @@ onMounted(slideIn);
 </template>
 
 <style>
+@keyframes shine {
+	from {
+		-webkit-mask-position: 150%;
+		mask-position: 150%;
+	}
+	to {
+		-webkit-mask-position: -50%;
+		mask-position: -50%;
+	}
+}
+
 .shine {
 	-webkit-mask-image: linear-gradient(
 		-75deg,
@@ -196,12 +220,69 @@ onMounted(slideIn);
 	animation: shine 2s linear infinite;
 }
 
-@keyframes shine {
+@-webkit-keyframes rainbow {
 	from {
-		-webkit-mask-position: 150%;
+		-webkit-filter: hue-rotate(10deg) contrast(150%) brightness(500%)
+			saturate(500%);
 	}
 	to {
-		-webkit-mask-position: -50%;
+		-webkit-filter: hue-rotate(360deg) contrast(150%) brightness(500%)
+			saturate(500%);
 	}
+}
+
+@keyframes rainbow {
+	from {
+		-webkit-filter: hue-rotate(10deg) contrast(150%) brightness(500%)
+			saturate(500%);
+		filter: hue-rotate(10deg) contrast(150%) brightness(500%) saturate(500%);
+	}
+	to {
+		-webkit-filter: hue-rotate(360deg) contrast(150%) brightness(500%)
+			saturate(500%);
+		filter: hue-rotate(360deg) contrast(150%) brightness(500%)
+			saturate(500%);
+	}
+}
+
+.noir video {
+	-webkit-filter: grayscale(100%);
+	filter: grayscale(100%);
+}
+
+.reverse video {
+	-webkit-filter: invert(100%);
+	filter: invert(100%);
+}
+
+.holo video {
+	-webkit-filter: brightness(200%) blur(1px);
+	filter: brightness(200%) blur(1px);
+}
+.holo div {
+	@apply bg-amber-200 opacity-70 shine;
+}
+
+.prismatic video {
+	-webkit-animation: rainbow 4s steps(36) infinite;
+	animation: rainbow 4s steps(36) infinite;
+}
+
+.fried video {
+	-webkit-filter: contrast(500%) saturate(500%) brightness(500%) blur(5px);
+	filter: contrast(500%) saturate(500%) brightness(500%) blur(5px);
+}
+
+.evil video {
+	-webkit-filter: saturate(0) contrast(1000%) brightness(33%) blur(1px);
+	filter: saturate(0) contrast(1000%) brightness(33%) blur(1px);
+}
+.evil div {
+	@apply bg-red-900 opacity-25;
+}
+
+.forbidden video {
+	-webkit-filter: saturate(0%) brightness(70%) contrast(1000%) blur(2px);
+	filter: saturate(0%) brightness(70%) contrast(1000%) blur(2px);
 }
 </style>

@@ -1,7 +1,14 @@
 export {};
 
 declare global {
-	type TRarity = "rare" | "super_rare" | "ultra_rare" | null;
+	type TVariant =
+		| null
+		| "noir"
+		| "reverse"
+		| "holo"
+		| "prismatic"
+		| "fried"
+		| "forbidden";
 
 	type TMediaData = {
 		name: string;
