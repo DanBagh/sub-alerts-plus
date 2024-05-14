@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
 			name: fileName.substring(0, fileName.lastIndexOf(".")) || fileName,
 			extension: path.extname(fileName),
 			size: fs.statSync(`${mount}/${fileName}`).size,
-			archived: false,
+			enabled: true,
 			volume: 1,
 		};
 

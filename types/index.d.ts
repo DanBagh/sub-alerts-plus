@@ -14,7 +14,7 @@ declare global {
 		name: string;
 		extension: string;
 		size: number;
-		archived: boolean;
+		enabled: boolean;
 		volume: number;
 	};
 

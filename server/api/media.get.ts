@@ -42,11 +42,11 @@ export default defineEventHandler(async (event) => {
 				size: fs.statSync(`${mount}/${fileName}`).size,
 
 				// persist existing data
-				archived:
-					originalData != null && originalData.archived != null
-						? originalData.archived
+				enabled:
+					originalData != null && originalData.enabled != null
+						? originalData.enabled
 						: // default value
-						  false,
+						  true,
 				volume:
 					originalData != null && originalData.volume
 						? // clamp volume between 0 and 1

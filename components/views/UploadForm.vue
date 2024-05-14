@@ -166,6 +166,10 @@ const submit = async () => {
 					accept="video/mp4,video/x-m4v,video/*"
 					icon="i-heroicons-film"
 					:disabled="disabled"
+					@change="(e: any) => {
+						if (e && e.length > 0) disabled = false
+						else disabled = true
+					}"
 					@input="handleFileInput"
 				/>
 			</InputGroup>

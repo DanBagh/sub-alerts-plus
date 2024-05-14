@@ -37,10 +37,10 @@ const clickMenuCurrentData: Ref<TMediaData | undefined> = ref();
 const clickMenuItems = (media: TMediaData) => [
 	[
 		{
-			label: media.archived ? "Unarchive" : "Archive",
-			icon: media.archived
-				? "i-heroicons-arrow-uturn-up-20-solid"
-				: "i-heroicons-archive-box-20-solid",
+			label: media.enabled ? "Disable" : "Enable",
+			icon: media.enabled
+				? "i-heroicons-x-circle-20-solid"
+				: "i-heroicons-check-circle-20-solid",
 			click: async () => {
 				// loading
 				alertTableLoading.value = true;
@@ -52,14 +52,14 @@ const clickMenuItems = (media: TMediaData) => [
 						name: media.name,
 					},
 					body: {
-						archived: !media.archived,
+						enabled: !media.enabled,
 					},
 				});
 
 				// successfully updated
 				if (success)
-					// toggle archived state in local media list state
-					media.archived = !media.archived;
+					// toggle enabled state in local media list state
+					media.enabled = !media.enabled;
 				// error notification
 				else
 					toast.add({
@@ -301,7 +301,7 @@ onMounted(() => {
 						sortable: true,
 					},
 					{
-						key: 'archived',
+						key: 'enabled',
 						label: 'Enabled',
 						sortable: true,
 					},
@@ -355,16 +355,16 @@ onMounted(() => {
 				</template>
 
 				<!-- Enabled -->
-				<template #archived-data="{ row }">
+				<template #enabled-data="{ row }">
 					<UIcon
-						v-if="!row.archived"
+						v-if="row.enabled"
 						name="i-heroicons-check-circle-20-solid"
 						class="text-2xl text-emerald-500"
 					/>
 
 					<UIcon
 						v-else
-						name="i-heroicons-archive-box-20-solid"
+						name="i-heroicons-x-circle-20-solid"
 						class="text-2xl text-red-500"
 					/>
 				</template>

@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
 
 		// get params (new media data)
 		const newData = await readBody<{
-			archived?: boolean;
+			enabled?: boolean;
 			volume?: number;
 		}>(event);
 
@@ -28,10 +28,10 @@ export default defineEventHandler(async (event) => {
 					name: entry.name,
 					extension: entry.extension,
 					size: entry.size,
-					archived:
-						newData.archived != null
-							? newData.archived
-							: entry.archived,
+					enabled:
+						newData.enabled != null
+							? newData.enabled
+							: entry.enabled,
 					volume:
 						newData.volume != null ? newData.volume : entry.volume,
 				};
