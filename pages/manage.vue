@@ -19,6 +19,13 @@ const previewAlertSliderRef = ref();
 
 // media data (fetched from api)
 const mediaData: Ref<TMediaData[]> = ref([]);
+const totalMediaWeight = computed(() => {
+	return mediaData.value.reduce(
+		(previous, current) =>
+			previous + (current.enabled ? current.weight : 0),
+		0
+	);
+});
 
 // state
 const alertTableSortOptions = ref({
@@ -417,7 +424,21 @@ onMounted(() => {
 								);
 							}
 						"
-					/>
+					>
+						<template #trailing>
+							<span
+								v-if="row.enabled"
+								class="ml-1 text-xs text-gray-700 dark:text-gray-600"
+							>
+								{{
+									(
+										Number(row.weight / totalMediaWeight) *
+										100
+									).toFixed(2)
+								}}%
+							</span>
+						</template>
+					</SimpleInput>
 				</template>
 
 				<!-- Enabled -->
