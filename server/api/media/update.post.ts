@@ -1,14 +1,15 @@
-import fs from "fs";
-import path from "path";
 import { JSONFilePreset } from "lowdb/node";
 
 export default defineEventHandler(async (event) => {
-	try {
-		// get query (target media)
-		const { name: targetName } = getQuery(event);
+	// get query (target media)
+	const { name: targetName } = getQuery(event);
 
+	try {
 		// no target provided
-		if (!targetName) return;
+		if (!targetName)
+			return {
+				error: { code: 500, message: `Please provide a name.` },
+			};
 
 		// get database
 		const db = await JSONFilePreset("db.json", {
@@ -40,6 +41,14 @@ export default defineEventHandler(async (event) => {
 		await db.write();
 
 		// success
-		return true;
+		return {
+			success: {
+				code: 200,
+				message: `Successfully updated '${targetName}'.`,
+			},
+		};
 	} catch (err) {}
+	return {
+		error: { code: 500, message: `Failed to update '${targetName}'.` },
+	};
 });

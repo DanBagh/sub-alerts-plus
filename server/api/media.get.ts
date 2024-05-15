@@ -1,6 +1,8 @@
 import fs from "fs";
-import path from "path";
-import { JSONFilePreset } from "lowdb/node";
+import getDatabase from "./utils/getDatabase";
+import removeFileExtension from "./utils/removeFileExtension";
+import getFileExtension from "./utils/getFileExtension";
+import clamp from "./utils/clamp";
 
 export default defineEventHandler(async (event) => {
 	// get media list
@@ -13,9 +15,7 @@ export default defineEventHandler(async (event) => {
 		} = useRuntimeConfig(event);
 
 		// get database
-		const db = await JSONFilePreset("db.json", {
-			media: [],
-		} as { media: TMediaData[] });
+		const db = await getDatabase();
 
 		// get list of files in public/media directory
 		let mediaList = fs.readdirSync(mount);
@@ -27,18 +27,14 @@ export default defineEventHandler(async (event) => {
 		for (const fileName of mediaList) {
 			// find original file data in db
 			let originalData = db.data.media.find(
-				(media) =>
-					media.name ===
-					fileName.substring(0, fileName.lastIndexOf("."))
+				(media) => media.name === removeFileExtension(fileName)
 			);
 
 			// update entry
 			newMediaData.push({
 				// regenerate data
-				name:
-					fileName.substring(0, fileName.lastIndexOf(".")) ||
-					fileName,
-				extension: path.extname(fileName),
+				name: removeFileExtension(fileName),
+				extension: getFileExtension(fileName),
 				size: fs.statSync(`${mount}/${fileName}`).size,
 
 				// persist existing data
@@ -48,11 +44,9 @@ export default defineEventHandler(async (event) => {
 						: // default value
 						  true,
 				volume:
-					originalData != null && originalData.volume
+					originalData != null && originalData.volume != null
 						? // clamp volume between 0 and 1
-						  originalData.volume >= 0 && originalData.volume <= 1
-							? originalData.volume
-							: Math.max(0, Math.min(originalData.volume, 1))
+						  clamp(originalData.volume, 0, 1)
 						: // default value
 						  1,
 			});
@@ -62,7 +56,9 @@ export default defineEventHandler(async (event) => {
 		db.data.media = newMediaData;
 		await db.write();
 
-		// return data
-		return newMediaData as TMediaData[];
+		return { data: newMediaData as TMediaData[] };
 	} catch (err) {}
+	return {
+		error: { code: 500, message: `Failed to retrieve media list.` },
+	};
 });

@@ -1,15 +1,42 @@
 import fs from "fs";
-import path from "path";
 import filenamify from "filenamify";
-import { JSONFilePreset } from "lowdb/node";
+import getFileExtension from "../utils/getFileExtension";
+import removeFileExtension from "../utils/removeFileExtension";
+import getDatabase from "../utils/getDatabase";
 
 export default defineEventHandler(async (event) => {
+	// get params
+	const { files, name } = await readBody<{
+		files: IFile[];
+		name: string;
+	}>(event);
+
 	try {
-		// get params
-		const { files, name } = await readBody<{
-			files: IFile[];
-			name: string;
-		}>(event);
+		// convert name
+		let _name = name;
+		if (name) _name = filenamify(name);
+
+		// get database
+		const db = await getDatabase();
+
+		// media already exists
+		if (db.data.media.find((media) => media.name == name))
+			return {
+				error: {
+					code: 500,
+					message: `Alert with name '${_name}' already exists.`,
+				},
+			};
+
+		// store file
+		const fileName = await storeFileLocally(
+			// only one video at a time
+			files[0].content,
+
+			// if no name provided, then random string
+			_name ? _name : 12,
+			"/"
+		);
 
 		// get file location
 		const {
@@ -18,25 +45,10 @@ export default defineEventHandler(async (event) => {
 			},
 		} = useRuntimeConfig(event);
 
-		// convert user input file name to valid safe file name (unix/windows) and store file
-		const fileName = await storeFileLocally(
-			// only one video at a time
-			files[0].content,
-
-			// if no name provided, then random string
-			name ? filenamify(name) : 12,
-			"/"
-		);
-
-		// get database
-		const db = await JSONFilePreset("db.json", {
-			media: [],
-		} as { media: TMediaData[] });
-
 		// get media data
 		const mediaData = {
-			name: fileName.substring(0, fileName.lastIndexOf(".")) || fileName,
-			extension: path.extname(fileName),
+			name: removeFileExtension(fileName),
+			extension: getFileExtension(fileName),
 			size: fs.statSync(`${mount}/${fileName}`).size,
 			enabled: true,
 			volume: 1,
@@ -46,7 +58,12 @@ export default defineEventHandler(async (event) => {
 		db.data.media.push(mediaData);
 		await db.write();
 
-		// return the file name (without extension)
-		return mediaData;
+		// return file data
+		return { data: mediaData };
 	} catch (err) {}
+
+	// other error
+	return {
+		error: { code: 500, message: `Failed to upload '${name}'.` },
+	};
 });

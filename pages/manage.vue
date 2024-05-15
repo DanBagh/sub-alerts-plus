@@ -46,7 +46,7 @@ const clickMenuItems = (media: TMediaData) => [
 				alertTableLoading.value = true;
 
 				// update file
-				let success = await $fetch("/api/media/update", {
+				const response = await $fetch("/api/media/update", {
 					method: "POST",
 					query: {
 						name: media.name,
@@ -57,13 +57,13 @@ const clickMenuItems = (media: TMediaData) => [
 				});
 
 				// successfully updated
-				if (success)
+				if ("success" in response)
 					// toggle enabled state in local media list state
 					media.enabled = !media.enabled;
 				// error notification
-				else
+				else if ("error" in response)
 					toast.add({
-						title: `Failed to update "${media.name}".`,
+						title: response.error.message,
 						icon: "i-heroicons-x-circle-20-solid",
 						color: "red",
 					});
@@ -76,34 +76,27 @@ const clickMenuItems = (media: TMediaData) => [
 			label: "Delete",
 			icon: "i-heroicons-trash-20-solid",
 			click: async () => {
-				// init notification message
-				let notification: {
-					title: string;
-					icon: string;
-					color?: string;
-				} = {
-					title: `Failed to delete "${media.name}".`,
-					icon: "i-heroicons-x-circle-20-solid",
-					color: "red",
-				};
-
 				// delete file
-				let success = await $fetch("/api/media/delete", {
+				const response = await $fetch("/api/media/delete", {
 					method: "POST",
 					body: {
-						name: media.name + media.extension,
+						name: media.name,
 					},
 				});
 
 				// file successfully deleted
-				if (success)
-					notification = {
-						title: `Deleted "${media.name}" successfully.`,
+				if ("success" in response)
+					toast.add({
+						title: response.success.message,
 						icon: "i-heroicons-check-circle-20-solid",
-					};
-
-				// send notification
-				toast.add(notification as Partial<Notification>);
+					});
+				// failed to delete
+				else if ("error" in response)
+					toast.add({
+						title: response.error.message,
+						icon: "i-heroicons-x-circle-20-solid",
+						color: "red",
+					});
 
 				// refresh media data
 				updateMediaData();
@@ -119,9 +112,19 @@ const updateMediaData = async () => {
 	alertTableLoading.value = true;
 
 	// get list of file names
-	mediaData.value = await $fetch("/api/media", {
+	const response = await $fetch("/api/media", {
 		method: "GET",
 	});
+
+	// fetched media list
+	if ("data" in response) mediaData.value = response.data;
+	// failed to get media list
+	else if ("error" in response)
+		toast.add({
+			title: response.error.message,
+			icon: "i-heroicons-x-circle-20-solid",
+			color: "red",
+		});
 
 	// done loading
 	alertTableLoading.value = false;
@@ -133,7 +136,7 @@ const updateVolume = async (volume: number, media: TMediaData) => {
 	alertTableLoading.value = true;
 
 	// update file
-	let success = await $fetch("/api/media/update", {
+	const response = await $fetch("/api/media/update", {
 		method: "POST",
 		query: {
 			name: media.name,
@@ -147,13 +150,13 @@ const updateVolume = async (volume: number, media: TMediaData) => {
 	alertTableLoading.value = false;
 
 	// successfully updated
-	if (success)
+	if ("success" in response)
 		// refresh media data
 		media.volume = volume;
 	// error notification
-	else
+	else if ("error" in response)
 		toast.add({
-			title: `Failed to update "${media.name}".`,
+			title: response.error.message,
 			icon: "i-heroicons-x-circle-20-solid",
 			color: "red",
 		});
@@ -189,6 +192,9 @@ function clickSelectRow(row: TMediaData) {
 
 // show click menu
 function clickMenuTrigger(row: TMediaData) {
+	// not currently loading
+	if (alertTableLoading.value) return;
+
 	// get screen position of menu
 	const top = unref(y) - unref(windowY);
 	const left = unref(x);

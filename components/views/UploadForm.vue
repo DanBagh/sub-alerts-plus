@@ -84,12 +84,8 @@ const submit = async () => {
 		return;
 	}
 
-	// determine if name already exists
-	else {
-	}
-
 	// upload
-	const mediaData = await $fetch("/api/media/add", {
+	const response = await $fetch("/api/media/add", {
 		method: "POST",
 		body: {
 			files: meta.file,
@@ -97,26 +93,19 @@ const submit = async () => {
 		},
 	});
 
-	// init notification message
-	let notification: {
-		title: string;
-		icon: string;
-		color?: string;
-	} = {
-		title: `Failed to upload "${meta.name}".`,
-		icon: "i-heroicons-x-circle-20-solid",
-		color: "red",
-	};
-
-	// file successfully uploaded
-	if (!mediaData) return;
-	notification = {
-		title: `Uploaded "${mediaData.name}" successfully.`,
-		icon: "i-heroicons-check-circle-20-solid",
-	};
-
-	// send notification
-	toast.add(notification as Partial<Notification>);
+	// success
+	if ("data" in response)
+		toast.add({
+			title: `Uploaded "${meta.name}" successfully.`,
+			icon: "i-heroicons-check-circle-20-solid",
+		} as Partial<Notification>);
+	// error
+	else if ("error" in response)
+		toast.add({
+			title: response.error.message,
+			icon: "i-heroicons-x-circle-20-solid",
+			color: "red",
+		} as Partial<Notification>);
 
 	// re-enable inputs
 	disabled.value = false;
