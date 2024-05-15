@@ -41,9 +41,10 @@ const clickMenuItems = (media: TMediaData) => [
 			icon: media.enabled
 				? "i-heroicons-x-circle-20-solid"
 				: "i-heroicons-check-circle-20-solid",
-			click: () =>
+			click: async () => {
 				// update enabled state
-				updateMediaData({ enabled: !media.enabled }, media),
+				updateMediaData({ enabled: !media.enabled }, media);
+			},
 		},
 		{
 			label: "Delete",
@@ -104,7 +105,7 @@ const refreshMediaData = async () => {
 };
 
 // update specific media data
-const updateMediaData = async (newData: any, mediaRef: TMediaData) => {
+const updateMediaData = async (newData: any, row: TMediaData) => {
 	// loading
 	alertTableLoading.value = true;
 
@@ -112,20 +113,25 @@ const updateMediaData = async (newData: any, mediaRef: TMediaData) => {
 	const response = await $fetch("/api/media/update", {
 		method: "POST",
 		query: {
-			name: mediaRef.name,
+			name: row.name,
 		},
 		body: newData,
 	});
 
-	// done loading
-	alertTableLoading.value = false;
-
 	// successfully updated
 	if ("success" in response) {
+		// get media reference
+		const mediaRef = mediaData.value.find(
+			(media) => media.name == row.name
+		);
+
 		// sync local media data
-		for (const property in newData) {
-			mediaRef[property as keyof TMediaData] = newData[property] as never;
-		}
+		if (mediaRef)
+			for (const property in newData) {
+				mediaRef[property as keyof TMediaData] = newData[
+					property
+				] as never;
+			}
 	}
 	// error notification
 	else if ("error" in response)
@@ -134,21 +140,40 @@ const updateMediaData = async (newData: any, mediaRef: TMediaData) => {
 			icon: "i-heroicons-x-circle-20-solid",
 			color: "red",
 		});
+
+	// done loading
+	alertTableLoading.value = false;
 };
 
 // filter visible table rows using search input
-const alertTableSearchFilteredData = computed(() => {
-	if (!alertTableSearchInputRef.value) {
-		return mediaData.value;
-	}
+const alertTableSearchFiltered = computed(() => {
+	// get media data
+	let _mediaData = mediaData.value;
 
-	return mediaData.value.filter((mediaData) => {
-		return Object.values(mediaData).some((value) => {
-			return String(value)
-				.toLowerCase()
-				.includes(alertTableSearchInputRef.value.toLowerCase());
+	// search filter
+	if (alertTableSearchInputRef.value)
+		_mediaData = _mediaData.filter((row) => {
+			return Object.values(row).some((value) => {
+				return String(value)
+					.toLowerCase()
+					.includes(alertTableSearchInputRef.value.toLowerCase());
+			});
 		});
+
+	// add style
+	_mediaData = _mediaData.map((row: TMediaData) => {
+		// disabled row style
+		if (!row.enabled) {
+			return {
+				...row,
+				...{
+					class: "bg-gray-200/35 dark:bg-gray-950/35",
+				},
+			};
+		} else return row;
 	});
+
+	return _mediaData;
 });
 
 // FIXME: temp disabled as click menu is currently using left click event on rows (right click doesn't pass proper data)
@@ -294,7 +319,7 @@ onMounted(() => {
 						key: 'actions',
 					},
 				]"
-				:rows="alertTableSearchFilteredData"
+				:rows="alertTableSearchFiltered"
 				@select="clickMenuTrigger"
 				class="w-full h-full"
 			>
@@ -441,7 +466,7 @@ onMounted(() => {
 				:key="clickMenuCurrentData"
 			>
 				<SimpleDropdown
-					:items="(clickMenuItems(clickMenuCurrentData as TMediaData))"
+					:items="clickMenuItems(clickMenuCurrentData as TMediaData)"
 					@onItemClicked="clickMenuOpen = false"
 				/>
 			</UContextMenu>
