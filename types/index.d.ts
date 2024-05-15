@@ -16,6 +16,7 @@ declare global {
 		size: number;
 		enabled: boolean;
 		volume: number;
+		weight: number;
 	};
 
 	interface IFile {

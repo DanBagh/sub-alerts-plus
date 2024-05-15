@@ -52,6 +52,7 @@ export default defineEventHandler(async (event) => {
 			size: fs.statSync(`${mount}/${fileName}`).size,
 			enabled: true,
 			volume: 1,
+			weight: 1,
 		};
 
 		// add to database

@@ -41,36 +41,9 @@ const clickMenuItems = (media: TMediaData) => [
 			icon: media.enabled
 				? "i-heroicons-x-circle-20-solid"
 				: "i-heroicons-check-circle-20-solid",
-			click: async () => {
-				// loading
-				alertTableLoading.value = true;
-
-				// update file
-				const response = await $fetch("/api/media/update", {
-					method: "POST",
-					query: {
-						name: media.name,
-					},
-					body: {
-						enabled: !media.enabled,
-					},
-				});
-
-				// successfully updated
-				if ("success" in response)
-					// toggle enabled state in local media list state
-					media.enabled = !media.enabled;
-				// error notification
-				else if ("error" in response)
-					toast.add({
-						title: response.error.message,
-						icon: "i-heroicons-x-circle-20-solid",
-						color: "red",
-					});
-
-				// done loading
-				alertTableLoading.value = false;
-			},
+			click: () =>
+				// update enabled state
+				updateMediaData({ enabled: !media.enabled }, media),
 		},
 		{
 			label: "Delete",
@@ -99,7 +72,7 @@ const clickMenuItems = (media: TMediaData) => [
 					});
 
 				// refresh media data
-				updateMediaData();
+				refreshMediaData();
 			},
 			hoverColor: "red",
 		},
@@ -107,7 +80,7 @@ const clickMenuItems = (media: TMediaData) => [
 ];
 
 // fetch and update media list
-const updateMediaData = async () => {
+const refreshMediaData = async () => {
 	// set as loading
 	alertTableLoading.value = true;
 
@@ -130,29 +103,30 @@ const updateMediaData = async () => {
 	alertTableLoading.value = false;
 };
 
-// update volume
-const updateVolume = async (volume: number, media: TMediaData) => {
+// update specific media data
+const updateMediaData = async (newData: any, mediaRef: TMediaData) => {
 	// loading
 	alertTableLoading.value = true;
 
-	// update file
+	// update media
 	const response = await $fetch("/api/media/update", {
 		method: "POST",
 		query: {
-			name: media.name,
+			name: mediaRef.name,
 		},
-		body: {
-			volume,
-		},
+		body: newData,
 	});
 
 	// done loading
 	alertTableLoading.value = false;
 
 	// successfully updated
-	if ("success" in response)
-		// refresh media data
-		media.volume = volume;
+	if ("success" in response) {
+		// sync local media data
+		for (const property in newData) {
+			mediaRef[property as keyof TMediaData] = newData[property] as never;
+		}
+	}
 	// error notification
 	else if ("error" in response)
 		toast.add({
@@ -221,7 +195,7 @@ onMounted(() => {
 	if (process.server) return;
 
 	// get media data
-	updateMediaData();
+	refreshMediaData();
 });
 </script>
 
@@ -260,7 +234,7 @@ onMounted(() => {
 					icon="i-heroicons-arrow-path-20-solid"
 					color="gray"
 					variant="ghost"
-					@click="updateMediaData"
+					@click="refreshMediaData"
 				/>
 
 				<!-- Add New Alert -->
@@ -307,6 +281,11 @@ onMounted(() => {
 						sortable: true,
 					},
 					{
+						key: 'weight',
+						label: 'Weight',
+						sortable: true,
+					},
+					{
 						key: 'enabled',
 						label: 'Enabled',
 						sortable: true,
@@ -349,12 +328,68 @@ onMounted(() => {
 
 				<!-- Volume -->
 				<template #volume-data="{ row }">
-					<VolumeInput
-						:volume="row.volume"
+					<SimpleInput
+						:value="String(Number((row.volume * 100).toFixed(2)))"
 						:key="row.volume"
 						@onInput="
 							(input) => {
-								updateVolume(input, row);
+								// format volume (clamp between 0 and 1)
+								const volume = Math.max(
+									0,
+									Math.min(Number(input) / 100, 1)
+								);
+
+								// input failure
+								if (isNaN(volume)) {
+									toast.add({
+										title: `Please enter a number between 0 and 100.`,
+										icon: 'i-heroicons-x-circle-20-solid',
+										color: 'red',
+									});
+									return;
+								}
+
+								// update volume
+								updateMediaData({ volume }, row);
+							}
+						"
+					>
+						<!-- Volume Icon -->
+						<template #leading>
+							<UIcon
+								:name="
+									row.volume > 0
+										? 'i-heroicons-speaker-wave-20-solid'
+										: 'i-heroicons-speaker-x-mark-20-solid'
+								"
+								class="h-4 w-4 text-center"
+							/>
+						</template>
+
+						<!-- Percent Sign -->
+						<template #trailing>
+							<span>%</span>
+						</template>
+					</SimpleInput>
+				</template>
+
+				<!-- Weight -->
+				<template #weight-data="{ row }">
+					<SimpleInput
+						:value="String(row.weight)"
+						:key="row.weight"
+						@onInput="
+							(input) => {
+								// update weight
+								updateMediaData(
+									{
+										weight: Math.max(
+											Math.trunc(Number(input)),
+											0
+										),
+									},
+									row
+								);
 							}
 						"
 					/>
@@ -415,7 +450,7 @@ onMounted(() => {
 
 	<!-- Add New Alert Form -->
 	<CancelableSlideover ref="addAlertFormRef">
-		<UploadForm @onMediaUpload="updateMediaData" />
+		<UploadForm @onMediaUpload="refreshMediaData" />
 	</CancelableSlideover>
 
 	<!-- Preview Alerts -->

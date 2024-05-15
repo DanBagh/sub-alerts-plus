@@ -49,6 +49,11 @@ export default defineEventHandler(async (event) => {
 						  clamp(originalData.volume, 0, 1)
 						: // default value
 						  1,
+				weight:
+					originalData != null && originalData.weight != null
+						? Math.max(Math.trunc(originalData.weight), 0)
+						: // default value
+						  1,
 			});
 		}
 

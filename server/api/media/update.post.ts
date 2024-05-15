@@ -1,4 +1,5 @@
 import { JSONFilePreset } from "lowdb/node";
+import clamp from "../utils/clamp";
 
 export default defineEventHandler(async (event) => {
 	// get query (target media)
@@ -20,6 +21,7 @@ export default defineEventHandler(async (event) => {
 		const newData = await readBody<{
 			enabled?: boolean;
 			volume?: number;
+			weight?: number;
 		}>(event);
 
 		// update entry
@@ -34,7 +36,13 @@ export default defineEventHandler(async (event) => {
 							? newData.enabled
 							: entry.enabled,
 					volume:
-						newData.volume != null ? newData.volume : entry.volume,
+						newData.volume != null
+							? clamp(newData.volume, 0, 1)
+							: clamp(entry.volume, 0, 1),
+					weight:
+						newData.weight != null
+							? Math.max(Math.trunc(newData.weight), 0)
+							: Math.max(Math.trunc(entry.weight), 0),
 				};
 			else return entry;
 		});
