@@ -260,6 +260,27 @@ onMounted(() => {
 
 			<!-- Buttons -->
 			<div class="flex gap-x-2 justify-end items-center">
+				<!-- Preview -->
+				<UButton
+					color="gray"
+					variant="ghost"
+					icon="i-heroicons-eye-20-solid"
+					@click="
+						() => {
+							// get random alert, based on weight
+							alertPreviewData =
+								getRandomWeightedObject(mediaData);
+
+							// open alert slider
+							previewAlertSliderRef.visible = true;
+
+							// update alert
+							alertPreviewCount++;
+						}
+					"
+					@click.stop
+				/>
+
 				<!-- Refresh -->
 				<UButton
 					v-if="!alertTableLoading"
@@ -427,7 +448,10 @@ onMounted(() => {
 					>
 						<template #trailing>
 							<span
-								v-if="row.enabled"
+								v-if="
+									row.enabled &&
+									Number(row.weight / totalMediaWeight) > 0
+								"
 								class="ml-1 text-xs text-gray-700 dark:text-gray-600"
 							>
 								{{
