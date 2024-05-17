@@ -82,7 +82,7 @@ const clickMenuItems = (media: TMediaData) => [
 				// refresh media data
 				refreshMediaData();
 			},
-			hoverColor: "red",
+			style: "hover:bg-red-400 hover:dark:bg-red-800",
 		},
 	],
 ];

@@ -5,7 +5,7 @@ const props = defineProps<{
 		label: string;
 		icon: string;
 		click: () => Promise<void>;
-		hoverColor?: string;
+		style?: string;
 	}[][];
 }>();
 
@@ -25,12 +25,8 @@ const emit = defineEmits(["onItemClicked"]);
 				v-for="item in list"
 				:class="[
 					'w-full py-2 bg-opacity-10',
-					item.hoverColor
-						? 'hover:bg-' +
-						  item.hoverColor +
-						  '-400 hover:dark:bg-' +
-						  item.hoverColor +
-						  '-800'
+					item.style
+						? item.style
 						: 'hover:bg-gray-400 hover:dark:bg-gray-800',
 				]"
 			>
