@@ -58,6 +58,16 @@ const clickMenuItems = (media: TMediaData) => [
 			label: "Delete",
 			icon: "i-heroicons-trash-20-solid",
 			click: async () => {
+				// deny if currently enabled
+				if (media.enabled) {
+					toast.add({
+						title: "Cannot delete enabled alerts.",
+						icon: "i-heroicons-x-circle-20-solid",
+						color: "red",
+					});
+					return;
+				}
+
 				// are you sure? dialogue box
 				dialogueMenuOpen.value = true;
 			},
