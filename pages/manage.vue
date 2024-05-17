@@ -39,6 +39,7 @@ const alertPreviewData: Ref<TMediaData | undefined> = ref();
 const clickMenuOpen: Ref<boolean> = ref(false);
 const clickMenuPosition = ref({ getBoundingClientRect: () => ({}) });
 const clickMenuCurrentData: Ref<TMediaData | undefined> = ref();
+const dialogueMenuOpen: Ref<boolean> = ref(false);
 
 // click menu items
 const clickMenuItems = (media: TMediaData) => [
@@ -57,35 +58,40 @@ const clickMenuItems = (media: TMediaData) => [
 			label: "Delete",
 			icon: "i-heroicons-trash-20-solid",
 			click: async () => {
-				// delete file
-				const response = await $fetch("/api/media/delete", {
-					method: "POST",
-					body: {
-						name: media.name,
-					},
-				});
-
-				// file successfully deleted
-				if ("success" in response)
-					toast.add({
-						title: response.success.message,
-						icon: "i-heroicons-check-circle-20-solid",
-					});
-				// failed to delete
-				else if ("error" in response)
-					toast.add({
-						title: response.error.message,
-						icon: "i-heroicons-x-circle-20-solid",
-						color: "red",
-					});
-
-				// refresh media data
-				refreshMediaData();
+				// are you sure? dialogue box
+				dialogueMenuOpen.value = true;
 			},
 			style: "hover:bg-red-400 hover:dark:bg-red-800",
 		},
 	],
 ];
+
+const deleteMedia = async (media: TMediaData) => {
+	// delete file
+	const response = await $fetch("/api/media/delete", {
+		method: "POST",
+		body: {
+			name: media.name,
+		},
+	});
+
+	// file successfully deleted
+	if ("success" in response)
+		toast.add({
+			title: response.success.message,
+			icon: "i-heroicons-check-circle-20-solid",
+		});
+	// failed to delete
+	else if ("error" in response)
+		toast.add({
+			title: response.error.message,
+			icon: "i-heroicons-x-circle-20-solid",
+			color: "red",
+		});
+
+	// refresh media data
+	refreshMediaData();
+};
 
 // fetch and update media list
 const refreshMediaData = async () => {
@@ -514,6 +520,79 @@ onMounted(() => {
 					:items="clickMenuItems(clickMenuCurrentData as TMediaData)"
 					@onItemClicked="clickMenuOpen = false"
 				/>
+			</UContextMenu>
+
+			<!-- Delete Alert Dialog Menu -->
+			<UContextMenu
+				v-model="dialogueMenuOpen"
+				:virtual-element="clickMenuPosition"
+				:key="clickMenuCurrentData"
+			>
+				<div class="w-full h-full flex m-3 max-w-80">
+					<!-- Icon -->
+					<div
+						class="flex-[0.3] flex items-start justify-center px-2"
+					>
+						<UIcon
+							name="i-heroicons-exclamation-circle"
+							class="text-red-400 text-5xl mr-2"
+						/>
+					</div>
+
+					<!-- Content -->
+					<div class="flex-grow flex flex-col gap-y-1">
+						<!-- Title -->
+						<p class="text-white">Are you sure?</p>
+						<!-- Description -->
+						<p class="text-gray-400 text-xs">
+							Deleting alerts should only be done when they were
+							never intended to be used. If this alert has ever
+							been enabled for a while,
+							<strong>do not</strong> delete it.
+						</p>
+
+						<!-- Options -->
+						<div class="w-full flex gap-x-2 mt-3">
+							<!-- Cancel Button -->
+							<UButton
+								label="Cancel"
+								size="xs"
+								color="gray"
+								@click="dialogueMenuOpen = false"
+							/>
+
+							<!-- Delete Button -->
+							<UButton
+								label="Delete"
+								size="xs"
+								variant="outline"
+								color="red"
+								@click="
+									() => {
+										// delete
+										if (clickMenuCurrentData)
+											deleteMedia(clickMenuCurrentData);
+
+										// close
+										dialogueMenuOpen = false;
+									}
+								"
+							/>
+						</div>
+					</div>
+
+					<!-- Exit -->
+					<div class="flex-[0.1]">
+						<!-- Exit Button -->
+						<UButton
+							color="gray"
+							variant="ghost"
+							icon="i-heroicons-x-mark-20-solid"
+							@click="dialogueMenuOpen = false"
+							class=""
+						/>
+					</div>
+				</div>
 			</UContextMenu>
 		</div>
 	</div>
