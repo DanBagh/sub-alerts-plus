@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
 		// store file
 		const fileName = await storeFileLocally(
 			// only one video at a time
-			files[0].content,
+			files[0],
 
 			// if no name provided, then random string
 			_name ? _name : 12,

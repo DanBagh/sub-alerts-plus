@@ -15,4 +15,6 @@ export default defineNuxtConfig({
 	fileStorage: {
 		mount: "public/media",
 	},
+
+	compatibilityDate: "2024-07-22",
 });

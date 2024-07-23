@@ -22,5 +22,8 @@ declare global {
 	interface IFile {
 		name: string;
 		content: string;
+		size: string;
+		type: string;
+		lastModified: string;
 	}
 }
