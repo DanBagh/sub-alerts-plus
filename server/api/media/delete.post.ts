@@ -24,12 +24,10 @@ export default defineEventHandler(async (event) => {
 			!fileData ||
 			!fs.existsSync(`${mount}/${fileName}${fileData.extension}`)
 		)
-			return {
-				error: {
-					code: 500,
-					message: `Alert with name '${fileName}' does not seem to exist.`,
-				},
-			};
+			throw createError({
+				statusCode: 500,
+				statusMessage: `Alert with name '${fileName}' does not seem to exist.`,
+			});
 
 		// delete file
 		fs.rmSync(`${mount}/${fileName}${fileData.extension}`);
@@ -42,13 +40,14 @@ export default defineEventHandler(async (event) => {
 
 		// success
 		return {
-			success: {
-				code: 200,
-				message: `Successfully deleted '${fileName}'.`,
-			},
+			statusCode: 200,
+			statusMessage: `Successfully deleted '${fileName}'.`,
 		};
-	} catch (err) {}
-	return {
-		error: { code: 500, message: `Failed to delete '${fileName}'.` },
-	};
+	} catch (err) {
+		// error
+		throw createError({
+			statusCode: 500,
+			statusMessage: `Failed to delete '${fileName}'.`,
+		});
+	}
 });

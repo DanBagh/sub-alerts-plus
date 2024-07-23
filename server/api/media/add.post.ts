@@ -21,12 +21,10 @@ export default defineEventHandler(async (event) => {
 
 		// media already exists
 		if (db.data.media.find((media) => media.name == name))
-			return {
-				error: {
-					code: 500,
-					message: `Alert with name '${_name}' already exists.`,
-				},
-			};
+			throw createError({
+				statusCode: 500,
+				statusMessage: `Alert with name '${_name}' already exists.`,
+			});
 
 		// store file
 		const fileName = await storeFileLocally(
@@ -60,11 +58,12 @@ export default defineEventHandler(async (event) => {
 		await db.write();
 
 		// return file data
-		return { data: mediaData };
-	} catch (err) {}
-
-	// other error
-	return {
-		error: { code: 500, message: `Failed to upload '${name}'.` },
-	};
+		return { statusCode: 200, data: mediaData };
+	} catch (err) {
+		// error
+		throw createError({
+			statusCode: 500,
+			statusMessage: `Failed to upload '${name}'.`,
+		});
+	}
 });

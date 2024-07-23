@@ -8,9 +8,10 @@ export default defineEventHandler(async (event) => {
 	try {
 		// no target provided
 		if (!targetName)
-			return {
-				error: { code: 500, message: `Please provide a name.` },
-			};
+			throw createError({
+				statusCode: 500,
+				statusMessage: "Please provide a name.",
+			});
 
 		// get database
 		const db = await JSONFilePreset("db.json", {
@@ -50,13 +51,14 @@ export default defineEventHandler(async (event) => {
 
 		// success
 		return {
-			success: {
-				code: 200,
-				message: `Successfully updated '${targetName}'.`,
-			},
+			statusCode: 200,
+			statusMessage: `Successfully updated '${targetName}'.`,
 		};
-	} catch (err) {}
-	return {
-		error: { code: 500, message: `Failed to update '${targetName}'.` },
-	};
+	} catch (err) {
+		// error
+		throw createError({
+			statusCode: 500,
+			statusMessage: `Failed to update '${targetName}'.`,
+		});
+	}
 });

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { NuxtError } from "#app";
+
 // Notifications
 const toast = useToast();
 
@@ -85,27 +87,31 @@ const submit = async () => {
 	}
 
 	// upload
-	const response = await $fetch("/api/media/add", {
+	await $fetch("/api/media/add", {
 		method: "POST",
 		body: {
 			files: meta.file,
 			name: meta.name,
 		},
-	});
+	})
+		// successfully uploaded
+		.then((response) => {
+			if (response.statusCode === 200) {
+				toast.add({
+					title: `Uploaded "${meta.name}" successfully.`,
+					icon: "i-heroicons-check-circle-20-solid",
+				});
+			}
+		})
 
-	// success
-	if ("data" in response)
-		toast.add({
-			title: `Uploaded "${meta.name}" successfully.`,
-			icon: "i-heroicons-check-circle-20-solid",
-		} as Partial<Notification>);
-	// error
-	else if ("error" in response)
-		toast.add({
-			title: response.error.message,
-			icon: "i-heroicons-x-circle-20-solid",
-			color: "red",
-		} as Partial<Notification>);
+		// failed to upload
+		.catch((error: NuxtError) => {
+			toast.add({
+				title: error.statusMessage,
+				icon: "i-heroicons-x-circle-20-solid",
+				color: "red",
+			});
+		});
 
 	// re-enable inputs
 	disabled.value = false;

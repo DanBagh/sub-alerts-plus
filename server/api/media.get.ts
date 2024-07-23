@@ -61,9 +61,12 @@ export default defineEventHandler(async (event) => {
 		db.data.media = newMediaData;
 		await db.write();
 
-		return { data: newMediaData as TMediaData[] };
-	} catch (err) {}
-	return {
-		error: { code: 500, message: `Failed to retrieve media list.` },
-	};
+		return { statusCode: 200, data: newMediaData as TMediaData[] };
+	} catch (err) {
+		// error
+		throw createError({
+			statusCode: 500,
+			statusMessage: `Failed to retrieve media list.`,
+		});
+	}
 });

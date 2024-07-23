@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { NuxtError } from "#app";
+
 // set title
 useHead({
 	title: "Manage Alerts",
@@ -78,25 +80,28 @@ const clickMenuItems = (media: TMediaData) => [
 
 const deleteMedia = async (media: TMediaData) => {
 	// delete file
-	const response = await $fetch("/api/media/delete", {
+	await $fetch("/api/media/delete", {
 		method: "POST",
 		body: {
 			name: media.name,
 		},
-	});
+	})
+		// file successfully deleted
+		.then((response) => {
+			if (response.statusCode === 200)
+				toast.add({
+					title: response.statusMessage,
+					icon: "i-heroicons-check-circle-20-solid",
+				});
+		})
 
-	// file successfully deleted
-	if ("success" in response)
-		toast.add({
-			title: response.success.message,
-			icon: "i-heroicons-check-circle-20-solid",
-		});
-	// failed to delete
-	else if ("error" in response)
-		toast.add({
-			title: response.error.message,
-			icon: "i-heroicons-x-circle-20-solid",
-			color: "red",
+		// file failed to delete
+		.catch((error: NuxtError) => {
+			toast.add({
+				title: error.statusMessage,
+				icon: "i-heroicons-x-circle-20-solid",
+				color: "red",
+			});
 		});
 
 	// refresh media data
@@ -109,18 +114,21 @@ const refreshMediaData = async () => {
 	alertTableLoading.value = true;
 
 	// get list of file names
-	const response = await $fetch("/api/media", {
+	await $fetch("/api/media", {
 		method: "GET",
-	});
+	})
+		// fetched media list
+		.then((response) => {
+			if (response.statusCode === 200) mediaData.value = response.data;
+		})
 
-	// fetched media list
-	if ("data" in response) mediaData.value = response.data;
-	// failed to get media list
-	else if ("error" in response)
-		toast.add({
-			title: response.error.message,
-			icon: "i-heroicons-x-circle-20-solid",
-			color: "red",
+		// failed to get media list
+		.catch((error: NuxtError) => {
+			toast.add({
+				title: error.statusMessage,
+				icon: "i-heroicons-x-circle-20-solid",
+				color: "red",
+			});
 		});
 
 	// done loading
@@ -133,35 +141,38 @@ const updateMediaData = async (newData: any, row: TMediaData) => {
 	alertTableLoading.value = true;
 
 	// update media
-	const response = await $fetch("/api/media/update", {
+	await $fetch("/api/media/update", {
 		method: "POST",
 		query: {
 			name: row.name,
 		},
 		body: newData,
-	});
+	})
+		// successfully updated media
+		.then((response) => {
+			if (response.statusCode === 200) {
+				// get media reference
+				const mediaRef = mediaData.value.find(
+					(media) => media.name == row.name
+				);
 
-	// successfully updated
-	if ("success" in response) {
-		// get media reference
-		const mediaRef = mediaData.value.find(
-			(media) => media.name == row.name
-		);
-
-		// sync local media data
-		if (mediaRef)
-			for (const property in newData) {
-				mediaRef[property as keyof TMediaData] = newData[
-					property
-				] as never;
+				// sync local media data
+				if (mediaRef)
+					for (const property in newData) {
+						mediaRef[property as keyof TMediaData] = newData[
+							property
+						] as never;
+					}
 			}
-	}
-	// error notification
-	else if ("error" in response)
-		toast.add({
-			title: response.error.message,
-			icon: "i-heroicons-x-circle-20-solid",
-			color: "red",
+		})
+
+		// failed to update media
+		.catch((error: NuxtError) => {
+			toast.add({
+				title: error.statusMessage,
+				icon: "i-heroicons-x-circle-20-solid",
+				color: "red",
+			});
 		});
 
 	// done loading
