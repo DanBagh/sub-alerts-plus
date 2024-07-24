@@ -1,4 +1,4 @@
-export default function (objects: TMediaData[]) {
+export default function (objects: TMediaMeta[]) {
 	var i;
 
 	var weights = [objects[0].weight];

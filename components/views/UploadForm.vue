@@ -87,7 +87,7 @@ const submit = async () => {
 	}
 
 	// upload
-	await $fetch("/api/media/add", {
+	await $fetch("/api/media", {
 		method: "POST",
 		body: {
 			files: meta.file,
@@ -96,7 +96,7 @@ const submit = async () => {
 	})
 		// successfully uploaded
 		.then((response) => {
-			if (response.statusCode === 200) {
+			if (response.statusCode >= 200 && response.statusCode <= 299) {
 				toast.add({
 					title: `Uploaded "${meta.name}" successfully.`,
 					icon: "i-heroicons-check-circle-20-solid",

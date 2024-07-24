@@ -2,6 +2,11 @@
 // anime.js library
 const { $anime } = useNuxtApp();
 
+// get runtime variables
+const {
+	public: { mediaCdnUrl, awsS3MediaPath },
+} = useRuntimeConfig();
+
 // props
 const props = withDefaults(
 	defineProps<{
@@ -9,6 +14,7 @@ const props = withDefaults(
 		sub_type?: "sub" | "prime_sub";
 		variant?: TVariant;
 		alert?: string;
+		extension?: string;
 		volume?: number;
 	}>(),
 	{
@@ -156,7 +162,10 @@ onMounted(slideIn);
 				:width="size"
 				:volume="props.volume"
 			>
-				<source :src="`media/${props.alert}.mp4`" type="video/mp4" />
+				<source
+					:src="`${mediaCdnUrl}/${awsS3MediaPath}${props.alert}.${props.extension}`"
+					:type="`video/${props.extension}`"
+				/>
 			</video>
 		</div>
 

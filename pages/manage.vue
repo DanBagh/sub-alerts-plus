@@ -6,6 +6,11 @@ useHead({
 	title: "Manage Alerts",
 });
 
+// get runtime variables
+const {
+	public: { mediaCdnUrl, awsS3MediaPath },
+} = useRuntimeConfig();
+
 // mouse position
 import { useMouse, useWindowScroll } from "@vueuse/core";
 const { x, y } = useMouse();
@@ -20,7 +25,7 @@ const addAlertFormRef = ref();
 const previewAlertSliderRef = ref();
 
 // media data (fetched from api)
-const mediaData: Ref<TMediaData[]> = ref([]);
+const mediaData: Ref<TMediaMeta[]> = ref([]);
 const totalMediaWeight = computed(() => {
 	return mediaData.value.reduce(
 		(previous, current) =>
@@ -35,16 +40,16 @@ const alertTableSortOptions = ref({
 	direction: "asc",
 });
 const alertTableLoading = ref(true);
-const alertTableSelectedRows: Ref<TMediaData[]> = ref([]);
+const alertTableSelectedRows: Ref<TMediaMeta[]> = ref([]);
 const alertPreviewCount: Ref<number> = ref(0);
-const alertPreviewData: Ref<TMediaData | undefined> = ref();
+const alertPreviewData: Ref<TMediaMeta | undefined> = ref();
 const clickMenuOpen: Ref<boolean> = ref(false);
 const clickMenuPosition = ref({ getBoundingClientRect: () => ({}) });
-const clickMenuCurrentData: Ref<TMediaData | undefined> = ref();
+const clickMenuCurrentData: Ref<TMediaMeta | undefined> = ref();
 const dialogueMenuOpen: Ref<boolean> = ref(false);
 
 // click menu items
-const clickMenuItems = (media: TMediaData) => [
+const clickMenuItems = (media: TMediaMeta) => [
 	[
 		{
 			label: media.enabled ? "Disable" : "Enable",
@@ -78,17 +83,17 @@ const clickMenuItems = (media: TMediaData) => [
 	],
 ];
 
-const deleteMedia = async (media: TMediaData) => {
+const deleteMedia = async (media: TMediaMeta) => {
 	// delete file
-	await $fetch("/api/media/delete", {
-		method: "POST",
-		body: {
+	await $fetch("/api/media", {
+		method: "DELETE",
+		query: {
 			name: media.name,
 		},
 	})
 		// file successfully deleted
 		.then((response) => {
-			if (response.statusCode === 200)
+			if (response.statusCode >= 200 && response.statusCode <= 299)
 				toast.add({
 					title: response.statusMessage,
 					icon: "i-heroicons-check-circle-20-solid",
@@ -119,7 +124,7 @@ const refreshMediaData = async () => {
 	})
 		// fetched media list
 		.then((response) => {
-			if (response.statusCode === 200) mediaData.value = response.data;
+			if (response.statusCode >= 200 && response.statusCode <= 299) mediaData.value = response.data;
 		})
 
 		// failed to get media list
@@ -136,13 +141,13 @@ const refreshMediaData = async () => {
 };
 
 // update specific media data
-const updateMediaData = async (newData: any, row: TMediaData) => {
+const updateMediaData = async (newData: any, row: TMediaMeta) => {
 	// loading
 	alertTableLoading.value = true;
 
 	// update media
-	await $fetch("/api/media/update", {
-		method: "POST",
+	await $fetch("/api/media", {
+		method: "PATCH",
 		query: {
 			name: row.name,
 		},
@@ -150,7 +155,7 @@ const updateMediaData = async (newData: any, row: TMediaData) => {
 	})
 		// successfully updated media
 		.then((response) => {
-			if (response.statusCode === 200) {
+			if (response.statusCode >= 200 && response.statusCode <= 299) {
 				// get media reference
 				const mediaRef = mediaData.value.find(
 					(media) => media.name == row.name
@@ -159,7 +164,7 @@ const updateMediaData = async (newData: any, row: TMediaData) => {
 				// sync local media data
 				if (mediaRef)
 					for (const property in newData) {
-						mediaRef[property as keyof TMediaData] = newData[
+						mediaRef[property as keyof TMediaMeta] = newData[
 							property
 						] as never;
 					}
@@ -195,7 +200,7 @@ const alertTableSearchFiltered = computed(() => {
 		});
 
 	// add style
-	_mediaData = _mediaData.map((row: TMediaData) => {
+	_mediaData = _mediaData.map((row: TMediaMeta) => {
 		// disabled row style
 		if (!row.enabled) {
 			return {
@@ -212,9 +217,9 @@ const alertTableSearchFiltered = computed(() => {
 
 // FIXME: temp disabled as click menu is currently using left click event on rows (right click doesn't pass proper data)
 // click to select row
-function clickSelectRow(row: TMediaData) {
+function clickSelectRow(row: TMediaMeta) {
 	// const index = alertTableSelectedRows.value.findIndex(
-	// 	(media: TMediaData) => media.id === row.id
+	// 	(media: TMediaMeta) => media.id === row.id
 	// );
 	// if (index === -1) {
 	// 	alertTableSelectedRows.value.push(row);
@@ -224,7 +229,7 @@ function clickSelectRow(row: TMediaData) {
 }
 
 // show click menu
-function clickMenuTrigger(row: TMediaData) {
+function clickMenuTrigger(row: TMediaMeta) {
 	// not currently loading
 	if (alertTableLoading.value) return;
 
@@ -251,7 +256,7 @@ onMounted(() => {
 	alertPreviewCount.value = 0;
 
 	// client only
-	if (process.server) return;
+	if (import.meta.server) return;
 
 	// get media data
 	refreshMediaData();
@@ -383,7 +388,7 @@ onMounted(() => {
 					<!-- apply color to name if it is currently selected -->
 					<span
 						:class="[
-								alertTableSelectedRows.find((media: TMediaData) => media.name === row.name) &&
+								alertTableSelectedRows.find((media: TMediaMeta) => media.name === row.name) &&
 									'text-primary-500 dark:text-primary-400',
 							]"
 					>
@@ -395,8 +400,8 @@ onMounted(() => {
 				<template #thumbnail-data="{ row }">
 					<video class="w-12 max-h-12" :key="row.name">
 						<source
-							:src="`media/${row.name}.mp4`"
-							type="video/mp4"
+							:src="`${mediaCdnUrl}/${awsS3MediaPath}${row.name}.${row.extension}`"
+							:type="`video/${row.extension}`"
 						/>
 					</video>
 				</template>
@@ -538,7 +543,7 @@ onMounted(() => {
 				:key="clickMenuCurrentData"
 			>
 				<SimpleDropdown
-					:items="clickMenuItems(clickMenuCurrentData as TMediaData)"
+					:items="clickMenuItems(clickMenuCurrentData as TMediaMeta)"
 					@onItemClicked="clickMenuOpen = false"
 				/>
 			</UContextMenu>
@@ -632,6 +637,7 @@ onMounted(() => {
 		<Alert
 			v-if="alertPreviewCount > 0"
 			:alert="alertPreviewData?.name"
+			:extension="alertPreviewData?.extension"
 			:volume="alertPreviewData?.volume"
 			:key="alertPreviewCount"
 			@onAlertEnd="previewAlertSliderRef.visible = false"

@@ -6,5 +6,5 @@ useHead({
 </script>
 
 <template>
-	<Alert :alert="'ahahaaa'" />
+	<Alert alert="ahahaaa" extension="mp4" />
 </template>

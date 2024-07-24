@@ -1,6 +1,34 @@
-// https://nuxt.com/docs/api/configuration/nuxt-config
+import { name, version, author } from "./package.json";
+
 export default defineNuxtConfig({
-	devtools: { enabled: true },
+	runtimeConfig: {
+		awsAccessKeyId: "",
+		awsAccessKeySecret: "",
+		awsS3BucketName: "",
+		awsRegion: "",
+		supabaseMediaTable: "",
+		public: {
+			version,
+			userAgent: `${name}/${version} (${author.email})`,
+			mediaCdnUrl: "",
+			awsS3MediaPath: "",
+		},
+	},
+
+	modules: [
+		"@nuxt/ui",
+		"@hypernym/nuxt-anime",
+		"nuxt-file-storage",
+		"@nuxtjs/supabase",
+	],
+
+	fileStorage: {
+		mount: "public/media",
+	},
+
+	supabase: {
+		redirect: false,
+	},
 
 	components: [
 		{
@@ -9,12 +37,6 @@ export default defineNuxtConfig({
 			extensions: [".vue"],
 		},
 	],
-
-	modules: ["@nuxt/ui", "@hypernym/nuxt-anime", "nuxt-file-storage"],
-
-	fileStorage: {
-		mount: "public/media",
-	},
-
+	devtools: { enabled: true },
 	compatibilityDate: "2024-07-22",
 });

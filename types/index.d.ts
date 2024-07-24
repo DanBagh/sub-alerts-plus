@@ -10,7 +10,7 @@ declare global {
 		| "fried"
 		| "forbidden";
 
-	type TMediaData = {
+	type TMediaMeta = {
 		name: string;
 		extension: string;
 		size: number;
