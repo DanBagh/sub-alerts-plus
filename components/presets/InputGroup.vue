@@ -5,8 +5,8 @@ const props = defineProps<{
 </script>
 
 <template>
-	<div class="flex flex-col gap-y-2">
-		<h6 class="text-xl">{{ props.label }}</h6>
+	<h6 class="text-xl">{{ props.label }}</h6>
+	<div class="flex flex-col gap-y-2 overflow-y-scroll max-h-96 px-2 py-1">
 		<slot />
 	</div>
 </template>

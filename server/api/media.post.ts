@@ -10,20 +10,20 @@ const {
 
 export default defineEventHandler(async (event) => {
 	// get body
-	const { files, name } = await readBody<{
-		name: string;
-		files: IFile[];
+	const { file } = await readBody<{
+		// name: string;
+		file: IFile;
 	}>(event);
 
-	// no name provided
-	if (!name)
-		throw createError({
-			statusCode: 500,
-			statusMessage: "Body 'name' must be provided.",
-		});
+	// // no name provided
+	// if (!name)
+	// 	throw createError({
+	// 		statusCode: 500,
+	// 		statusMessage: "Body 'name' must be provided.",
+	// 	});
 
-	// get file (currently only supporting one file upload at a time)
-	let file = files[0];
+	// // get file (currently only supporting one file upload at a time)
+	// let file = files[0];
 
 	// no file provided
 	if (!file)
@@ -39,8 +39,8 @@ export default defineEventHandler(async (event) => {
 	const db = serverSupabaseServiceRole(event);
 
 	// convert name
-	let _name = name;
-	if (name) _name = filenamify(name);
+	let _name = file.name;
+	if (file.name) _name = filenamify(file.name);
 
 	// media already exists
 	const { data: existingFile } = await db
@@ -57,7 +57,7 @@ export default defineEventHandler(async (event) => {
 	await uploadFileToCDN(
 		parseDataUrl(file.content).binaryString,
 		awsS3MediaPath + _name + "." + extension,
-		files[0].type
+		file.type
 	);
 
 	// format meta data

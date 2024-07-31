@@ -48,8 +48,6 @@ export async function deleteFileFromCDN(Key: string) {
 		Key,
 	};
 
-	console.log(deleteParams);
-
 	try {
 		return await s3Client.send(new DeleteObjectCommand(deleteParams));
 	} catch (error) {

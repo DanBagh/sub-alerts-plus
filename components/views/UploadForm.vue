@@ -4,9 +4,6 @@ import type { NuxtError } from "#app";
 // Notifications
 const toast = useToast();
 
-// File Storage
-const { handleFileInput, files } = useFileStorage();
-
 // Emits
 const emit = defineEmits<{
 	onMediaUpload: [];
@@ -14,107 +11,156 @@ const emit = defineEmits<{
 
 // State
 const disabled = ref(false);
+const submitted = ref(false);
 
-// Input References
-const fileInput = ref();
-const name = ref("");
+// File Storage
+const { handleFileInput, files } = useFileStorage();
+
+interface IMediaFile {
+	content: any;
+	name: string;
+	lastModified: string;
+	readonly size: number;
+	readonly type: string;
+	arrayBuffer: () => Promise<ArrayBuffer>;
+	slice: (
+		start?: number | undefined,
+		end?: number | undefined,
+		contentType?: string | undefined
+	) => Blob;
+	stream: () => ReadableStream<Uint8Array>;
+	text: () => Promise<string>;
+	originalName: string;
+	uploaded: boolean | null | undefined;
+}
+
+// file input
 const file = ref();
+const clearFiles = () => {
+	// set all input values to an empty string
+	file.value = "";
 
-// Suggest File Name
-const suggestion = ref("");
+	// clear files
+	files.value = [];
 
+	// change submitted and disabled state
+	submitted.value = disabled.value = false;
+};
+
+// Media Data
+let mediaData: Ref<IMediaFile[]> = ref([]);
 watch(file, () => {
-	// update suggestion
-	suggestion.value = file.value
-		.substring(0, file.value.lastIndexOf("."))
-		.split(/(\\|\/)/g)
-		.pop();
+	// wait for files to populate
+	setTimeout(() => {
+		// save files
+		mediaData.value = files.value as IMediaFile[];
+
+		// update properties
+		mediaData.value.forEach((media) => {
+			// remove extension from name
+			media.name =
+				media.name.substring(0, media.name.lastIndexOf(".")) ||
+				media.name;
+
+			// add extra properties
+			(media as any).originalName = media.name;
+			(media as any).uploaded = undefined;
+		});
+	}, 200);
 });
 
-// Button Functions
-const clearInputs = () => {
-	// set all input values to an empty string
-	name.value = file.value = "";
-};
+// submit
 const submit = async () => {
+	// failure state
+	let failed = false;
+
 	// disable inputs
 	disabled.value = true;
 
-	// get inputs
-	const meta = {
-		// if name was set, then use that-- otherwise use suggestion
-		name: name.value
-			? name.value
-			: suggestion.value
-			? suggestion.value
-			: null,
-		file: files.value,
-	};
-
-	// clear inputs
-	clearInputs();
-
-	// require file
-	if (!meta.file) {
+	// no file(s) provided
+	if (mediaData.value.length <= 0) {
 		// notification
 		toast.add({
-			title: "Please select a file to upload.",
+			title: "Please select at least one file to upload.",
 			icon: "i-heroicons-x-circle-20-solid",
 			color: "red",
 		});
-
-		// re-enable inputs
-		disabled.value = false;
-
-		// cancel
-		return;
 	}
 
-	// require name (or suggestion)
-	if (!meta.name) {
-		// notification
-		toast.add({
-			title: "Name must not be empty.",
-			icon: "i-heroicons-x-circle-20-solid",
-			color: "red",
-		});
-
-		// re-enable inputs
-		disabled.value = false;
-
-		// cancel
-		return;
-	}
-
-	// upload
-	await $fetch("/api/media", {
-		method: "POST",
-		body: {
-			files: meta.file,
-			name: meta.name,
-		},
-	})
-		// successfully uploaded
-		.then((response) => {
-			if (response.statusCode >= 200 && response.statusCode <= 299) {
+	// loop through files
+	else {
+		for (const media of mediaData.value) {
+			// name not provided
+			if (!media.name) {
+				// notification
 				toast.add({
-					title: `Uploaded "${meta.name}" successfully.`,
-					icon: "i-heroicons-check-circle-20-solid",
+					title: "Please provide a name for all alerts.",
+					icon: "i-heroicons-x-circle-20-solid",
+					color: "red",
 				});
+
+				// cancel
+				break;
 			}
-		})
 
-		// failed to upload
-		.catch((error: NuxtError) => {
+			// beginning to load this media file
+			media.uploaded = null;
+
+			// attempt to upload this file
+			await $fetch("/api/media", {
+				method: "POST",
+				body: {
+					file: media,
+				},
+			})
+				// successfully uploaded
+				.then((response) => {
+					if (
+						response.statusCode >= 200 &&
+						response.statusCode <= 299
+					) {
+						// toast.add({
+						// 	title: `Uploaded "${media.name}" successfully.`,
+						// 	icon: "i-heroicons-check-circle-20-solid",
+						// });
+
+						// set as uploaded
+						media.uploaded = true;
+					}
+				})
+				// failed to upload
+				.catch((error: NuxtError) => {
+					toast.add({
+						title: error.statusMessage,
+						icon: "i-heroicons-x-circle-20-solid",
+						color: "red",
+					});
+
+					// failed
+					failed = true;
+
+					// set as not uploaded
+					media.uploaded = false;
+				});
+		}
+
+		// failed
+		if (failed)
 			toast.add({
-				title: error.statusMessage,
-				icon: "i-heroicons-x-circle-20-solid",
-				color: "red",
+				title: "Some alerts failed to upload.",
+				icon: "i-heroicons-exclamation-circle-20-solid",
+				color: "orange",
 			});
-		});
+		// success
+		else
+			toast.add({
+				title: `All alerts uploaded successfully.`,
+				icon: "i-heroicons-check-circle-20-solid",
+			});
+	}
 
-	// re-enable inputs
-	disabled.value = false;
+	// submitted state
+	submitted.value = true;
 
 	// emit event
 	emit("onMediaUpload");
@@ -125,40 +171,17 @@ const submit = async () => {
 	<!-- Add New Alert -->
 	<div class="background flex flex-col gap-y-14 min-w-80 m-10">
 		<!-- Title -->
-		<h1 class="text-4xl font-bold">New Alert</h1>
+		<h1 class="text-4xl font-bold">Add New Alert(s)</h1>
 
 		<!-- Form -->
 		<div class="w-full flex flex-col gap-y-5">
-			<!-- Name -->
-			<InputGroup label="Name">
+			<!-- File Input -->
+			<InputGroup label="Upload">
 				<UInput
-					v-model="name"
-					autocomplete="off"
-					:ui="{ icon: { trailing: { pointer: '' } } }"
-					:disabled="disabled"
-					:placeholder="suggestion"
-					v-on:keyup.enter="submit"
-				>
-					<template #trailing>
-						<UButton
-							v-show="name !== ''"
-							color="gray"
-							variant="link"
-							icon="i-heroicons-x-mark-20-solid"
-							:padded="false"
-							@click="name = ''"
-						/>
-					</template>
-				</UInput>
-			</InputGroup>
-
-			<!-- Upload Video -->
-			<InputGroup label="Upload Video">
-				<UInput
-					ref="fileInput"
 					v-model="file"
 					type="file"
 					accept="video/mp4,video/x-m4v,video/*"
+					multiple
 					icon="i-heroicons-film"
 					:disabled="disabled"
 					@change="(e: any) => {
@@ -168,6 +191,85 @@ const submit = async () => {
 					@input="handleFileInput"
 				/>
 			</InputGroup>
+
+			<!-- Media -->
+			<InputGroup label="Alerts" v-if="mediaData.length > 0">
+				<div
+					v-for="(media, index) in mediaData"
+					:key="index"
+					:class="[
+						'flex items-center gap-x-2 w-full pl-1 pr-2 py-1',
+						disabled && !media.uploaded ? 'bg-gray-800' : '',
+					]"
+				>
+					<!-- Status Icon -->
+					<span
+						class="w-5 h-5 text-black dark:text-white flex items-center justify-center ml-2"
+					>
+						<Icon
+							v-if="media.uploaded"
+							name="heroicons:check-circle-20-solid"
+							class="w-full h-full text-green-400"
+						/>
+						<Icon
+							v-else-if="media.uploaded === false"
+							name="heroicons:x-circle-20-solid"
+							class="w-full h-full text-red-400"
+						/>
+						<Icon
+							v-else-if="media.uploaded === null"
+							name="heroicons:arrow-path-20-solid"
+							class="w-full h-full animate-spin"
+						/>
+						<Icon
+							v-else
+							name="heroicons:film"
+							class="w-full h-full"
+						/>
+					</span>
+
+					<!-- Name Input Field -->
+					<UInput
+						:key="index"
+						v-model="media.name"
+						autocomplete="off"
+						:ui="{ icon: { trailing: { pointer: '' } } }"
+						:disabled="disabled"
+						class="w-full"
+					>
+						<template #trailing>
+							<UButton
+								v-show="media.name != media.originalName"
+								color="gray"
+								variant="link"
+								icon="i-heroicons-x-mark-20-solid"
+								:padded="false"
+								@click="media.name = media.originalName"
+							/>
+						</template>
+					</UInput>
+
+					<!-- Remove Media -->
+					<span
+						class="w-2 h-2 text-black dark:text-white flex items-center justify-center ml-2"
+					>
+						<UButton
+							icon="i-heroicons-minus-circle-20-solid"
+							color="red"
+							variant="link"
+							class="h-full"
+							@click="
+								() => {
+									// last entry
+									if (mediaData.length <= 1) clearFiles();
+									// remove entry
+									else mediaData.splice(index, 1);
+								}
+							"
+						/>
+					</span>
+				</div>
+			</InputGroup>
 		</div>
 
 		<!-- Buttons -->
@@ -175,13 +277,19 @@ const submit = async () => {
 			<!-- Clear Button -->
 			<UButton
 				color="gray"
-				@click="clearInputs"
+				@click="clearFiles"
 				label="Clear"
-				:disabled="disabled"
+				:disabled="files.length <= 0 || (disabled && !submitted)"
 			/>
 
 			<!-- Add Button -->
-			<UButton @click="submit" label="Add" :loading="disabled" />
+			<UButton
+				v-if="!submitted"
+				@click="submit"
+				label="Add"
+				:loading="disabled"
+				:disabled="files.length <= 0"
+			/>
 		</div>
 	</div>
 </template>
