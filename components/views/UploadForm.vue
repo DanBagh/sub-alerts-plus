@@ -16,6 +16,7 @@ const submitted = ref(false);
 // File Storage
 const { handleFileInput, files } = useFileStorage();
 
+// Media Interface
 interface IMediaFile {
 	content: any;
 	name: string;
@@ -119,11 +120,6 @@ const submit = async () => {
 						response.statusCode >= 200 &&
 						response.statusCode <= 299
 					) {
-						// toast.add({
-						// 	title: `Uploaded "${media.name}" successfully.`,
-						// 	icon: "i-heroicons-check-circle-20-solid",
-						// });
-
 						// set as uploaded
 						media.uploaded = true;
 					}

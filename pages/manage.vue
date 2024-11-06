@@ -35,7 +35,10 @@ const totalMediaWeight = computed(() => {
 });
 
 // state
-const alertTableSortOptions = ref({
+const alertTableSortOptions: Ref<{
+	column: string;
+	direction: "asc" | "desc";
+}> = ref({
 	column: "name",
 	direction: "asc",
 });
@@ -47,6 +50,15 @@ const clickMenuOpen: Ref<boolean> = ref(false);
 const clickMenuPosition = ref({ getBoundingClientRect: () => ({}) });
 const clickMenuCurrentData: Ref<TMediaMeta | undefined> = ref();
 const dialogueMenuOpen: Ref<boolean> = ref(false);
+const selectionMenuOpen: Ref<boolean> = ref(false);
+
+// close all menus
+function closeAllMenus() {
+	clickMenuOpen.value =
+		dialogueMenuOpen.value =
+		selectionMenuOpen.value =
+			false;
+}
 
 // click menu items
 const clickMenuItems = (media: TMediaMeta) => [
@@ -82,6 +94,100 @@ const clickMenuItems = (media: TMediaMeta) => [
 		},
 	],
 ];
+const selectedRowsMenuItems = (): {
+	label: string;
+	icon: string;
+	click: () => Promise<void>;
+	style?: string;
+}[][] => {
+	// init options
+	let options: {
+		label: string;
+		icon: string;
+		click: () => Promise<void>;
+		style?: string;
+	}[][] = [[]];
+
+	// enable selected
+	if (
+		alertTableSelectedRows.value.find(
+			(media: TMediaMeta) => (media.enabled = false)
+		)
+	)
+		options[0].push({
+			label: "Enable Selected",
+			icon: "i-heroicons-check-circle-20-solid",
+			click: async () => {
+				// enable
+				// updateMediaData({ enabled: true }, media);
+			},
+		});
+
+	// delete selected
+	options[0].push({
+		label: "Delete Selected",
+		icon: "i-heroicons-trash-20-solid",
+		click: async () => {
+			// // deny if currently enabled
+			// if (media.enabled) {
+			// 	toast.add({
+			// 		title: "Cannot delete enabled alerts.",
+			// 		icon: "i-heroicons-x-circle-20-solid",
+			// 		color: "red",
+			// 	});
+			// 	return;
+			// }
+
+			// are you sure? dialogue box
+			updateMenuPosition();
+			dialogueMenuOpen.value = true;
+		},
+		style: "hover:bg-red-400 hover:dark:bg-red-800",
+	});
+
+	return options;
+
+	// [
+	// 	[
+	// 		{
+	// 			label: "Enable Selected",
+	// 			icon: "i-heroicons-check-circle-20-solid",
+	// 			click: async () => {
+	// 				// enable
+	// 				// updateMediaData({ enabled: true }, media);
+	// 			},
+	// 		},
+	// 		{
+	// 			label: "Disable Selected",
+	// 			icon: "i-heroicons-x-circle-20-solid",
+	// 			click: async () => {
+	// 				// disable
+	// 				// updateMediaData({ enabled: false }, media);
+	// 			},
+	// 		},
+	// 		{
+	// 			label: "Delete Selected",
+	// 			icon: "i-heroicons-trash-20-solid",
+	// 			click: async () => {
+	// 				// // deny if currently enabled
+	// 				// if (media.enabled) {
+	// 				// 	toast.add({
+	// 				// 		title: "Cannot delete enabled alerts.",
+	// 				// 		icon: "i-heroicons-x-circle-20-solid",
+	// 				// 		color: "red",
+	// 				// 	});
+	// 				// 	return;
+	// 				// }
+
+	// 				// are you sure? dialogue box
+	// 				updateMenuPosition();
+	// 				dialogueMenuOpen.value = true;
+	// 			},
+	// 			style: "hover:bg-red-400 hover:dark:bg-red-800",
+	// 		},
+	// 	],
+	// ];
+};
 
 const deleteMedia = async (media: TMediaMeta) => {
 	// delete file
@@ -108,9 +214,6 @@ const deleteMedia = async (media: TMediaMeta) => {
 				color: "red",
 			});
 		});
-
-	// refresh media data
-	refreshMediaData();
 };
 
 // fetch and update media list
@@ -124,7 +227,8 @@ const refreshMediaData = async () => {
 	})
 		// fetched media list
 		.then((response) => {
-			if (response.statusCode >= 200 && response.statusCode <= 299) mediaData.value = response.data;
+			if (response.statusCode >= 200 && response.statusCode <= 299)
+				mediaData.value = response.data;
 		})
 
 		// failed to get media list
@@ -215,21 +319,26 @@ const alertTableSearchFiltered = computed(() => {
 	return _mediaData;
 });
 
-// FIXME: temp disabled as click menu is currently using left click event on rows (right click doesn't pass proper data)
 // click to select row
-function clickSelectRow(row: TMediaMeta) {
-	// const index = alertTableSelectedRows.value.findIndex(
-	// 	(media: TMediaMeta) => media.id === row.id
-	// );
-	// if (index === -1) {
-	// 	alertTableSelectedRows.value.push(row);
-	// } else {
-	// 	alertTableSelectedRows.value.splice(index, 1);
-	// }
+function selectRow(row: TMediaMeta) {
+	// find clicked row's index in list of selected rows
+	const index = alertTableSelectedRows.value.findIndex(
+		(media: TMediaMeta) => media.name === row.name
+	);
+
+	// not found, add it
+	if (index === -1) {
+		alertTableSelectedRows.value.push(row);
+	}
+
+	// found, remove it
+	else {
+		alertTableSelectedRows.value.splice(index, 1);
+	}
 }
 
-// show click menu
-function clickMenuTrigger(row: TMediaMeta) {
+// update context menu position
+function updateMenuPosition() {
 	// not currently loading
 	if (alertTableLoading.value) return;
 
@@ -242,6 +351,15 @@ function clickMenuTrigger(row: TMediaMeta) {
 		top,
 		left,
 	});
+}
+
+// right click to open menu
+function openClickMenu(row: TMediaMeta) {
+	// close all other menus
+	closeAllMenus();
+
+	// update click menu position
+	updateMenuPosition();
 
 	// update current media menu data
 	clickMenuCurrentData.value = row;
@@ -270,25 +388,48 @@ onMounted(() => {
 		<div
 			class="w-full flex justify-between px-3 py-3.5 border-b border-gray-200 dark:border-gray-700"
 		>
-			<!-- Search Input -->
-			<UInput
-				v-model="alertTableSearchInputRef"
-				autocomplete="off"
-				placeholder="Search Alerts..."
-				:ui="{ icon: { trailing: { pointer: '' } } }"
-			>
-				<template #trailing>
-					<!-- Clear Button -->
+			<div class="flex gap-x-2">
+				<!-- Search Input -->
+				<UInput
+					v-model="alertTableSearchInputRef"
+					autocomplete="off"
+					placeholder="Search Alerts..."
+					:ui="{ icon: { trailing: { pointer: '' } } }"
+				>
+					<template #trailing>
+						<!-- Clear Button -->
+						<UButton
+							v-show="alertTableSearchInputRef !== ''"
+							color="gray"
+							variant="link"
+							icon="i-heroicons-x-mark-20-solid"
+							:padded="false"
+							@click="alertTableSearchInputRef = ''"
+						/>
+					</template>
+				</UInput>
+
+				<!-- Selected Rows Menu -->
+				<UPopover
+					v-if="alertTableSelectedRows.length > 0"
+					v-model:open="selectionMenuOpen"
+				>
 					<UButton
-						v-show="alertTableSearchInputRef !== ''"
-						color="gray"
-						variant="link"
-						icon="i-heroicons-x-mark-20-solid"
-						:padded="false"
-						@click="alertTableSearchInputRef = ''"
+						color="white"
+						:label="`${alertTableSelectedRows.length} Alert${
+							alertTableSelectedRows.length > 1 ? 's' : ''
+						} Selected`"
+						trailing-icon="i-heroicons-chevron-down-20-solid"
 					/>
-				</template>
-			</UInput>
+
+					<template #panel>
+						<SimpleMenu
+							:items="selectedRowsMenuItems()"
+							@on-item-clicked="selectionMenuOpen = false"
+						/>
+					</template>
+				</UPopover>
+			</div>
 
 			<!-- Buttons -->
 			<div class="flex gap-x-2 justify-end items-center">
@@ -380,7 +521,9 @@ onMounted(() => {
 					},
 				]"
 				:rows="alertTableSearchFiltered"
-				@select="clickMenuTrigger"
+				@select="selectRow"
+				@contextmenu.prevent="openClickMenu"
+				:onscroll="closeAllMenus"
 				class="w-full h-full"
 			>
 				<!-- Select -->
@@ -540,9 +683,9 @@ onMounted(() => {
 			<UContextMenu
 				v-model="clickMenuOpen"
 				:virtual-element="clickMenuPosition"
-				:key="clickMenuCurrentData"
+				:key="clickMenuCurrentData?.name"
 			>
-				<SimpleDropdown
+				<SimpleMenu
 					:items="clickMenuItems(clickMenuCurrentData as TMediaMeta)"
 					@onItemClicked="clickMenuOpen = false"
 				/>
@@ -552,7 +695,7 @@ onMounted(() => {
 			<UContextMenu
 				v-model="dialogueMenuOpen"
 				:virtual-element="clickMenuPosition"
-				:key="clickMenuCurrentData"
+				:key="clickMenuCurrentData?.name"
 			>
 				<div class="w-full h-full flex m-3 max-w-80">
 					<!-- Icon -->
@@ -596,8 +739,13 @@ onMounted(() => {
 								@click="
 									() => {
 										// delete
-										if (clickMenuCurrentData)
+										if (clickMenuCurrentData) {
+											// delete media
 											deleteMedia(clickMenuCurrentData);
+
+											// refresh media data
+											refreshMediaData();
+										}
 
 										// close
 										dialogueMenuOpen = false;
